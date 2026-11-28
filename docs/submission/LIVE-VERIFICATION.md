@@ -13,7 +13,10 @@
 The release commit `e827e62` was pushed first and deployed with the Vercel CLI. The first live smoke test then failed one check: a reply
 beginning "Can't wait! ..." was read as unclear, because the rule reader only knew the refusal sense of "can't". That was a real defect that no offline
 test had covered. It was fixed in commit `243c3b8` (with regression tests), pushed, and rebuilt automatically by Vercel from that commit. The Vercel API
-records `githubCommitSha` for the serving production deployment, which equals the published branch head at that time. The live checks below were run on that deployment.
+recorded `githubCommitSha` `243c3b8` for that deployment, and the 28 live checks passed on it. A later docs-only commit, `d42551d`, added this document and was
+rebuilt automatically; the Vercel API recorded `d42551d` for the serving deployment, the public GitHub branch head was also `d42551d`, and the same 28 live checks were run again on
+it and passed. Application code is identical between `243c3b8` and `d42551d` (documentation only). This file cannot name the commit that contains it, so the final commit hash is
+reported separately in the hand-over message.
 
 ## Live checks run against the public URL (28 of 28 passed on the final deployment)
 
@@ -32,6 +35,6 @@ Vercel plan tier (the account's billing page was not inspected, and nothing paid
 
 ## Notes about the hosting set-up
 
-- Vercel's Deployment Protection is on for per-deployment URLs (they redirect to a Vercel login). The production URL above is public and needs no login, which the checks confirmed.
+- Vercel's Deployment Protection redirected the first per-deployment URL to a Vercel login (HTTP 302; later per-deployment URLs were not individually probed). The production URL above is public and needs no login, which the checks confirmed.
 - Linking the project connected it to the GitHub repository, so every push to the default branch now triggers a production deployment.
 - `vercel link` created a local `.env.local` holding a Vercel token; it was inspected by variable name only and deleted immediately, and it was never committed (it is git-ignored).

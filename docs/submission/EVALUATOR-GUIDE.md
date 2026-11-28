@@ -1,12 +1,14 @@
 # Evaluator guide: the working RSVP workflow
 
-Entry point: **`/`**, which redirects to **`/lab`** (for example `http://localhost:3000/`). No login, no API-key form, no preloaded data. The earlier interface demo (frozen M1, synthetic and read-only) remains at `/dashboard` and is linked from the evaluator header; it has no link back to `/lab`.
+Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-rsvp-agent.vercel.app/ ; locally `http://localhost:3000/`). No login, no API-key form, no preloaded data. The earlier interface demo (frozen M1, synthetic and read-only) remains at `/dashboard` and is linked from the evaluator header; it has no link back to `/lab`.
 
 ## What it does
 
 1. **Upload a workbook** (`.xlsx`). Sheets `Guests` (guest_id, name, email, vip) and `Event` (event_id, event_name, venue_capacity,
    host_email, reminder_gap_minutes, rsvp_window_minutes). Any number of guests up to 5,000. The file is checked in memory on the server and never
    stored. Download-able synthetic samples (5, 50, 500 guests) are linked on the page.
+   **Choosing the event:** if the `Event` sheet lists more than one usable event, a drop-down labelled "Which one should run?" appears after validation; pick
+   one (every guest is invited to it). With a single event row there is nothing to choose.
 2. **Activate the event.** One simulated invitation per guest is written to the communication history. Nothing is ever emailed.
 3. **Type any guest reply** in the simulated inbox (choose the guest, or a sender that is not on the list). The reply is interpreted, the
    guest's status is updated by deterministic rules, and acknowledgements, clarification questions and host notifications appear in the history.
