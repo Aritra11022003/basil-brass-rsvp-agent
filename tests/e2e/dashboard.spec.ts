@@ -272,6 +272,100 @@ test.describe("quality", () => {
     }
   });
 
+  test("desktop grid is ~61:39 and Event details is not stretched", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await open(page);
+    const box = (name: string | RegExp) => page.getByRole("region", { name }).first().boundingBox();
+    const overview = await box("Event overview");
+    const summary = await box("RSVP Summary");
+    const attention = await box("Decisions Awaiting Attention");
+    const details = await box("Event details");
+    expect(overview && summary && attention && details).toBeTruthy();
+    const ratio = overview!.width / (overview!.width + summary!.width);
+    expect(ratio, `left share ${ratio}`).toBeGreaterThan(0.59);
+    expect(ratio, `left share ${ratio}`).toBeLessThan(0.63);
+    // Right column sits beside the queue card, not stretched to its height.
+    expect(details!.height).toBeLessThan(attention!.height * 0.6);
+    // Left edges of stacked cards line up per column.
+    expect(Math.abs(overview!.x - attention!.x)).toBeLessThan(1);
+    expect(Math.abs(summary!.x - details!.x)).toBeLessThan(1);
+  });
+
+  test("desktop: category badge stays beside the event title", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await open(page);
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const badge = await page.getByText("Client dinner", { exact: true }).first().boundingBox();
+    expect(Math.abs(title!.y + title!.height / 2 - (badge!.y + badge!.height / 2))).toBeLessThan(
+      24,
+    );
+  });
+
+  test("queue columns align on desktop and time never touches the priority badge", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await open(page);
+    const times = await page
+      .locator('[data-col="time"]')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    const prios = await page
+      .locator('[data-col="priority"]')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect()));
+    expect(times.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(times.map((r) => Math.round(r.left))).size).toBe(1);
+    expect(new Set(prios.map((r) => Math.round(r.left))).size).toBe(1);
+    times.forEach((t, i) => expect(prios[i].left - t.right).toBeGreaterThanOrEqual(8));
+  });
+
+  test("mobile: issue text wraps instead of truncating, with no overflow", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const rows = await page.locator("ul.divide-y > li").evaluateAll((lis) =>
+      lis.map((li) => {
+        const issue = li.querySelectorAll("p")[1] as HTMLElement;
+        const cs = getComputedStyle(issue);
+        return {
+          text: issue.textContent ?? "",
+          ellipsis: cs.textOverflow === "ellipsis",
+          clipped: issue.scrollWidth > issue.clientWidth + 1,
+          whiteSpace: cs.whiteSpace,
+        };
+      }),
+    );
+    expect(rows.length).toBeGreaterThanOrEqual(6);
+    for (const r of rows) {
+      expect(r.ellipsis, r.text).toBe(false);
+      expect(r.clipped, r.text).toBe(false);
+      expect(r.whiteSpace, r.text).not.toBe("nowrap");
+    }
+    await expect(page.getByText("G030 · Capacity-related exception")).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+
+  test("Review button: >=44px touch target on mobile, compact on desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const mobile = await page.locator('[data-col="review"]').first().boundingBox();
+    expect(mobile!.height).toBeGreaterThanOrEqual(44);
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.reload();
+    const desktop = await page.locator('[data-col="review"]').first().boundingBox();
+    expect(desktop!.height).toBeLessThanOrEqual(32);
+  });
+
+  test("Demo Mode badge uses the blue info treatment, not amber", async ({ page }) => {
+    await open(page);
+    const bg = await page
+      .getByText("Demo Mode", { exact: true })
+      .first()
+      .evaluate((el) => getComputedStyle(el.closest("span") as HTMLElement).backgroundColor);
+    expect(bg).toBe("rgb(230, 237, 252)");
+  });
+
   test("palette stays blue/white, with no ivory or forest-green surfaces", async ({ page }) => {
     await open(page);
     const colors = await page.evaluate(() => {

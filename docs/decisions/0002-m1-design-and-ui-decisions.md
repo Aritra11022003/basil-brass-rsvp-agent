@@ -61,3 +61,14 @@ case view and states that nothing is sent. No control pretends to do something i
   `role="button"` onto a non-button element, which would hide real navigation links from assistive tech.
 - No new runtime dependencies were added; shadcn components use the already-installed `@base-ui/react`.
 - E2E now runs against `next build && next start` so tests cover what ships and avoid dev-overlay noise.
+
+## Visual-polish pass (post-review)
+
+- Desktop grid is `minmax(0,61fr) / minmax(0,39fr)` (measured 0.610 at 1536px) to match the reference's ~61:39.
+- Event details is content-height; the right column no longer stretches, so the blank area below it on desktop
+  is page background, not an empty card.
+- Attention rows: issue text wraps (no truncation); time and priority sit in fixed columns on desktop and under
+  the issue on mobile; the Review button is 44px high on mobile and 28px on desktop.
+- Demo Mode badge uses the blue "info" tokens (no amber).
+- Side effect fixed: the narrower left column pushed the category badge under the event title, so the title is
+  24px at `lg` and up. Covered by a Playwright test.

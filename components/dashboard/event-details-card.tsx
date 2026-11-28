@@ -20,7 +20,7 @@ export function EventDetailsCard() {
     { icon: UserRoundPlus, value: String(summary.seatsRemaining), label: "Seats remaining" },
   ];
   return (
-    <Surface aria-labelledby="details-title" className="flex-1 p-5">
+    <Surface aria-labelledby="details-title" className="p-5">
       <SurfaceTitle id="details-title" className="text-2xl">
         Event details
       </SurfaceTitle>

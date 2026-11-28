@@ -29,7 +29,7 @@ export function AttentionQueueCard() {
   const shown = items.slice(0, VISIBLE_ROWS);
 
   return (
-    <Surface aria-labelledby="attention-title" className="flex flex-col lg:col-span-2">
+    <Surface aria-labelledby="attention-title" className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <SurfaceTitle id="attention-title" className="text-2xl">
@@ -59,30 +59,34 @@ export function AttentionQueueCard() {
           {shown.map((item) => (
             <li
               key={item.guestId}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1.4fr)_auto_auto_auto] sm:gap-x-4"
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_5.5rem_6.5rem_auto] sm:gap-x-4 sm:gap-y-0"
             >
               <span
-                className="bg-accent text-accent-foreground grid size-10 place-items-center rounded-full text-sm font-semibold"
+                className="bg-accent text-accent-foreground row-span-2 grid size-10 place-items-center self-start rounded-full text-sm font-semibold sm:row-span-1 sm:self-center"
                 aria-hidden="true"
               >
                 {initials(item.guestName)}
               </span>
-              <div className="min-w-0">
-                <p className="truncate font-medium">{item.guestName}</p>
-                <p className="text-muted-foreground truncate text-sm">
+              <div className="col-span-2 min-w-0 sm:col-span-1">
+                <p className="font-medium break-words">{item.guestName}</p>
+                <p className="text-muted-foreground text-sm break-words">
                   {item.guestId} · {ISSUE_LABEL[item.issue]}
                 </p>
               </div>
-              <span className="text-muted-foreground order-last col-start-2 text-xs whitespace-nowrap sm:order-none sm:col-start-auto sm:text-sm">
-                {relativeTime(item.updatedMinutesAgo)}
-              </span>
-              <div className="justify-self-end">
-                <PriorityBadge priority={item.priority} />
+              {/* Stacked under the issue on mobile; two fixed columns on desktop. */}
+              <div className="col-start-2 row-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 sm:contents">
+                <span data-col="time" className="text-muted-foreground text-sm whitespace-nowrap">
+                  {relativeTime(item.updatedMinutesAgo)}
+                </span>
+                <div data-col="priority" className="sm:justify-self-start">
+                  <PriorityBadge priority={item.priority} />
+                </div>
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                className="order-last col-start-3 justify-self-end sm:order-none sm:col-start-auto"
+                data-col="review"
+                className="col-start-3 row-start-2 h-11 justify-self-end px-4 text-sm sm:col-start-auto sm:row-start-auto sm:h-7 sm:px-2.5 sm:text-[0.8rem]"
                 onClick={() => setSelected(item)}
               >
                 Review

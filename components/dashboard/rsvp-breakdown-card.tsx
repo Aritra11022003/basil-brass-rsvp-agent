@@ -14,7 +14,7 @@ export function RsvpBreakdownCard() {
     { icon: UserRoundPlus, value: summary.plusOnes, label: "Plus-ones" },
   ];
   return (
-    <Surface aria-labelledby="breakdown-title" className="lg:col-span-3">
+    <Surface aria-labelledby="breakdown-title" className="lg:col-span-2">
       <SurfaceTitle id="breakdown-title" className="text-2xl">
         RSVP Breakdown
       </SurfaceTitle>

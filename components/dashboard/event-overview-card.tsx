@@ -12,7 +12,7 @@ export function EventOverviewCard() {
   const date = formatEventDate(event.startsAt);
   const time = formatEventTime(event.startsAt);
   return (
-    <Surface aria-label="Event overview" className="lg:col-span-2">
+    <Surface aria-label="Event overview">
       <div className="flex flex-col gap-5 sm:flex-row">
         <div
           className="bg-surface text-muted-foreground grid h-36 w-full shrink-0 place-items-center rounded-xl sm:h-44 sm:w-44"
@@ -23,7 +23,7 @@ export function EventOverviewCard() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-[1.65rem]">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-[1.65rem] lg:text-2xl">
               {event.name}
             </h1>
             <span className="bg-violet-soft text-violet-ink rounded-full px-3.5 py-1.5 text-sm font-medium">

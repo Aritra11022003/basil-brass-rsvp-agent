@@ -43,11 +43,11 @@ export function DemoBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "bg-warning-soft text-warning-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide uppercase",
+        "bg-info-soft text-info-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide uppercase",
         className,
       )}
     >
-      <span className="bg-warning-ink size-1.5 rounded-full" aria-hidden="true" />
+      <span className="bg-info-ink size-1.5 rounded-full" aria-hidden="true" />
       Demo Mode
     </span>
   );
