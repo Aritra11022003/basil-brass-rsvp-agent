@@ -5,7 +5,7 @@ tests are reported separately. **Skipped and todo tests are not passes.**
 
 | Check                                                | Command                    | Passed  | Failed | Skipped                                                            | Todo  |
 | ---------------------------------------------------- | -------------------------- | ------- | ------ | ------------------------------------------------------------------ | ----- |
-| Unit tests                                           | `npm run test:unit`        | **367** | 0      | 2 (optional official-workbook tests, need `OFFICIAL_WORKBOOK_DIR`) | 0     |
+| Unit tests                                           | `npm run test:unit`        | **372** | 0      | 2 (optional official-workbook tests, need `OFFICIAL_WORKBOOK_DIR`) | 0     |
 | Evaluation suite                                     | `npm run eval`             | **241** | 0      | 0                                                                  | 0     |
 | End-to-end (Chromium, production build, no database) | `npm run test:e2e`         | **42**  | 0      | 0                                                                  | 0     |
 | Integration tests (need a database)                  | `npm run test:integration` | **0**   | 0      | **33**                                                             | **5** |

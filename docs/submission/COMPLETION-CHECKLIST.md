@@ -22,7 +22,7 @@ Legend: [x] done and verified by a check that ran, [~] done but not verified aga
 
 ## Verification
 
-- [x] Format, lint, typecheck, build, unit (367 passed, 2 optional skipped), evaluation (241 passed), E2E (42 passed, 0 failed), SQL grammar (0 failures), db:check, bundle scan, secret scan
+- [x] Format, lint, typecheck, build, unit (372 passed, 2 optional skipped), evaluation (241 passed), E2E (42 passed, 0 failed), SQL grammar (0 failures), db:check, bundle scan, secret scan
 - [ ] Integration tests against a database: **0 passed, 33 skipped, 5 todo** (no database)
 - [ ] Live Gemini: not run
 

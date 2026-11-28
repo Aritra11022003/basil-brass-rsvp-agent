@@ -34,7 +34,7 @@ No database, key or `.env.local` needed. Have the sample workbook links on the p
 ## Closing (20 seconds)
 
 "The workflow runs end to end on in-browser demo persistence. What is not done: real email, Supabase persistence for this workflow, a live Gemini test,
-and deployment. 367 unit tests, 241 evaluation tests and 42 browser tests pass, and everything is documented in the submission folder."
+and deployment. 372 unit tests, 241 evaluation tests and 42 browser tests pass, and everything is documented in the submission folder."
 
 ## If asked
 

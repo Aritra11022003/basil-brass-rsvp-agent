@@ -11,6 +11,9 @@ describe("deterministic fallback: attendance", () => {
   it.each([
     ["Yes, I will be there", "confirmed"],
     ["Count me in!", "confirmed"],
+    ["Can't wait!", "confirmed"],
+    ["Can't wait to be there, wouldn't miss it", "confirmed"],
+    ["Thrilled to join you", "confirmed"],
     ["Happy to attend, thank you", "confirmed"],
     ["Sorry, I can't make it", "declined"],
     ["Unfortunately we will not be able to attend", "declined"],
@@ -25,6 +28,21 @@ describe("deterministic fallback: attendance", () => {
     ["Call +91 98765 43210 to confirm", "unclear"],
   ])("%s -> %s", (message, expected) => {
     expect(read(message).d.attendance).toBe(expected);
+  });
+
+  it("reads an enthusiastic yes together with dietary needs and a party of two", () => {
+    const { d } = read("Can't wait! I'm gluten free and my partner has a nut allergy, we are 2.");
+    expect(d.attendance).toBe("confirmed");
+    expect(d.plusOnesAccepted).toBe(1);
+    expect(d.dietaryAccepted.map((x) => x.requirement).sort()).toEqual([
+      "allergy: nut",
+      "gluten-free",
+    ]);
+  });
+
+  it("still treats a real refusal containing can't as a decline", () => {
+    expect(read("I can't make it, sorry").d.attendance).toBe("declined");
+    expect(read("Can't wait but I can't come").d.attendance).toBe("unclear");
   });
 
   it("does not treat an offer to help as a condition", () => {
