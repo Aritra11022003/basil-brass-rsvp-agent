@@ -24,7 +24,7 @@ export function SurfaceTitle({
   className?: string;
 }) {
   return (
-    <h2 id={id} className={cn("text-xl font-semibold tracking-tight", className)}>
+    <h2 id={id} className={cn("font-heading text-xl font-semibold tracking-tight", className)}>
       {children}
     </h2>
   );

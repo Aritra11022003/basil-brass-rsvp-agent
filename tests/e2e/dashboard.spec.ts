@@ -238,6 +238,40 @@ test.describe("quality", () => {
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
   });
 
+  test("typography: serif headings, sans-serif navigation, buttons, labels and body text", async ({
+    page,
+  }) => {
+    await open(page);
+    const families = await page.evaluate(() => {
+      const fam = (el: Element | null) => (el ? getComputedStyle(el).fontFamily : "");
+      const h2 = (name: string) =>
+        [...document.querySelectorAll("h2")].find((e) => e.textContent?.trim() === name) ?? null;
+      return {
+        eventTitle: fam(document.querySelector("h1")),
+        rsvpSummary: fam(h2("RSVP Summary")),
+        attention: fam(h2("Decisions Awaiting Attention")),
+        breakdown: fam(h2("RSVP Breakdown")),
+        topNav: fam(document.querySelector('nav[aria-label="Primary"] a')),
+        sideNav: fam(document.querySelector('nav[aria-label="Event"] a')),
+        button: fam(document.querySelector("button[data-slot=button]")),
+        body: fam(
+          [...document.querySelectorAll("main p")].find((e) =>
+            e.textContent?.includes("invited guests"),
+          ) ?? null,
+        ),
+      };
+    });
+    const isSerif = (f: string) => /source serif|georgia|times/i.test(f);
+    const isSans = (f: string) =>
+      /geist|sans-serif|system-ui/i.test(f) && !isSerif(f.split(",")[0]);
+    for (const k of ["eventTitle", "rsvpSummary", "attention", "breakdown"] as const) {
+      expect(isSerif(families[k]), `${k}: ${families[k]}`).toBe(true);
+    }
+    for (const k of ["topNav", "sideNav", "button", "body"] as const) {
+      expect(isSans(families[k]), `${k}: ${families[k]}`).toBe(true);
+    }
+  });
+
   test("palette stays blue/white, with no ivory or forest-green surfaces", async ({ page }) => {
     await open(page);
     const colors = await page.evaluate(() => {

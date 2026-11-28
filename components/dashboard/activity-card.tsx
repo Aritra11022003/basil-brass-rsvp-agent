@@ -15,7 +15,7 @@ export function ActivityCard() {
     <Surface aria-labelledby="activity-title" className="p-5">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-4xl font-bold tracking-tight">{summary.activityCount}</p>
+          <p className="font-heading text-4xl font-bold tracking-tight">{summary.activityCount}</p>
           <h2 id="activity-title" className="text-muted-foreground text-lg font-medium">
             Activity entries
           </h2>

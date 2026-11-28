@@ -54,7 +54,7 @@ export function GuestTable() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Guests</h1>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight">Guests</h1>
       <p className="text-muted-foreground mt-1 text-sm">
         {event.name} · {event.guests.length} invited · synthetic demo data
       </p>

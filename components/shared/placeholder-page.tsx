@@ -13,7 +13,7 @@ export function PlaceholderPage({ section }: { section: PlaceholderSection }) {
           <Construction className="size-6" aria-hidden="true" />
         </span>
         <div>
-          <h1 id="placeholder-title" className="text-2xl font-semibold tracking-tight">
+          <h1 id="placeholder-title" className="font-heading text-2xl font-semibold tracking-tight">
             {section.title}
           </h1>
           <p className="text-muted-foreground mt-1">{section.summary}</p>
@@ -22,7 +22,7 @@ export function PlaceholderPage({ section }: { section: PlaceholderSection }) {
       <p className="bg-warning-soft text-warning-ink mt-5 rounded-xl px-4 py-3 text-sm font-medium">
         Not available in this release. {section.availability}
       </p>
-      <h2 className="mt-5 text-sm font-semibold">What will live here</h2>
+      <h2 className="mt-5 font-sans text-sm font-semibold">What will live here</h2>
       <ul className="text-muted-foreground mt-2 list-disc space-y-1 pl-5 text-sm">
         {section.planned.map((p) => (
           <li key={p}>{p}</li>

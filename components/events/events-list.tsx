@@ -13,7 +13,7 @@ export function EventsList() {
   const router = useRouter();
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight">Events</h1>
       <p className="text-muted-foreground mt-1 text-sm">
         Synthetic demo events. Creating real events from an Excel workbook arrives in milestone M3.
       </p>
@@ -25,7 +25,7 @@ export function EventsList() {
             <li key={e.id}>
               <Surface aria-labelledby={`ev-${e.id}`} className="flex h-full flex-col">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 id={`ev-${e.id}`} className="text-lg font-semibold">
+                  <h2 id={`ev-${e.id}`} className="font-heading text-lg font-semibold">
                     {e.name}
                   </h2>
                   <span className="bg-violet-soft text-violet-ink shrink-0 rounded-full px-3 py-1 text-xs font-medium">

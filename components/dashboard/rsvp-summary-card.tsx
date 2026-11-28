@@ -11,7 +11,7 @@ export function RsvpSummaryCard() {
       <SurfaceTitle id="rsvp-summary-title" className="text-2xl">
         RSVP Summary
       </SurfaceTitle>
-      <p className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
+      <p className="font-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
         {summary.confirmed}
         <span className="text-muted-foreground text-xl font-medium sm:text-2xl">
           {" "}

@@ -11,8 +11,11 @@ blue primary. Dark theme is a blue-navy variant of the same palette.
 
 ## Deviations from the reference
 
-- **Sans-serif card titles.** The mockup image renders titles in a serif face; the written brief asks for
-  clean sans-serif UI type and no editorial typography, so Geist is used throughout.
+- **Typography (corrected in review).** The reference pairs restrained serif headings with sans-serif UI text.
+  Source Serif 4 is used for card titles, page headings, dialog titles and the two hero figures (RSVP
+  Summary, Activity count) via the `font-heading` token; Geist (sans) is used for navigation, buttons, labels,
+  tables and body text. The event title is set at 1.65rem so the category badge stays beside it. A Playwright
+  test asserts the serif/sans split.
 - **Brand mark** is a blue rounded square with a leaf (Lucide) plus the "Basil & Brass" wordmark, in place of
   the reference's "V".
 - **Content swaps** (as instructed): Budget → RSVP Summary, My Tasks → Decisions Awaiting Attention,
