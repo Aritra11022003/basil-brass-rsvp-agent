@@ -15,7 +15,7 @@ One milestone at a time; each ends with review. Source: governing engineering in
 | M8  | Scheduler + Demo Mode             | Simulated clock, no scheduler                |
 | M9  | Capacity + Closure                | Implemented                                  |
 | M10 | Test Lab + Evaluation Harness     | Implemented (`npm run eval`)                 |
-| M11 | Release                           | Prepared, not deployed                       |
+| M11 | Release                           | Deployed (Vercel), live-tested               |
 
 ## Dataset note (for M3)
 

@@ -6,6 +6,8 @@ point out each of those as we go."
 
 ## Before you start
 
+Live version: https://basil-brass-rsvp-agent.vercel.app (no setup needed). Local version below.
+
 ```bash
 npm ci
 npm run build

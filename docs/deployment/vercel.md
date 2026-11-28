@@ -1,7 +1,6 @@
-# Deploying to Vercel (not performed)
+# Deploying to Vercel (performed; see LIVE-VERIFICATION.md)
 
-Nothing has been deployed. This is the checklist for when you decide to publish. Publishing is outside what was authorised in this
-repository so far, so every step below needs your explicit go-ahead.
+This is the checklist that was followed, kept for reproducing the deployment.
 
 1. Push the branch to a GitHub repository (not done) and import it in Vercel (Hobby plan is free).
 2. Framework: Next.js (detected, see `vercel.json`). Build command `npm run build`, no output directory override.

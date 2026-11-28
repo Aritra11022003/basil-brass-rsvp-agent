@@ -23,7 +23,7 @@ Listed so a reviewer does not have to discover them.
   The Excel library (`exceljs` 4.4.0) has an open moderate advisory in a transitive dependency (`uuid`, missing bounds check when a buffer is supplied,
   which the library does not do); it runs only on the server.
 - The root URL `/` redirects to `/lab` (two user-authorised changes to frozen files: `next.config.ts` and `tests/e2e/smoke.spec.ts`, ADR 0004). The frozen interface demo has no link back to the evaluator.
-- **Nothing is deployed.** Vercel configuration and a checklist are prepared (`vercel.json`, `docs/deployment/vercel.md`); publishing needs your approval.
+- **Deployed publicly** at https://basil-brass-rsvp-agent.vercel.app (see `LIVE-VERIFICATION.md`). The evaluator relies on in-memory per-instance rate limiting and browser storage, so it has no shared state between visitors. Gemini, real email and Supabase are not configured there.
 
 ## The interface demo (frozen M1)
 

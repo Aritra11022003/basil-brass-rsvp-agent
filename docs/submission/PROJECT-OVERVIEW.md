@@ -35,7 +35,11 @@ foundation. Everything the documents call verified was checked by a command that
 | M8 scheduler and demo mode   | Simulated clock and reminders; no background scheduler                                                                   |
 | M9 capacity and closure      | Implemented and tested, idempotent closure                                                                               |
 | M10 evaluation harness       | `npm run eval`: 241 tests                                                                                                |
-| M11 release                  | Documentation and Vercel config prepared; not deployed                                                                   |
+| M11 release                  | Published to GitHub and deployed to Vercel; live-tested (`LIVE-VERIFICATION.md`)                                         |
+
+## Where it lives
+
+Source: https://github.com/Aritra11022003/basil-brass-rsvp-agent. Live: https://basil-brass-rsvp-agent.vercel.app (deployed on Vercel, no environment variables, simulated email only).
 
 ## Reading order
 

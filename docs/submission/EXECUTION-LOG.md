@@ -52,6 +52,12 @@ were real (retractions and contradictions read as yes, a phone number read as a 
 and were fixed. The official template workbooks, found in Downloads, revealed that the 500-guest file lists 500 events, so an event chooser was added.
 Not done: real email, Supabase persistence for the evaluator, live Gemini, deployment, and any change to frozen M0/M1 files, with two later exceptions explicitly authorised by the user: `next.config.ts` now redirects `/` to `/lab`, and `tests/e2e/smoke.spec.ts` expects that new root (ADR 0004). Final E2E: 42 passed.
 
+## Publication
+
+After explicit authorisation: pre-publication review (no secrets in the tree or history; no private datasets; screenshots regenerated from synthetic data only),
+release commit, new GitHub repository created and pushed, made public, deployed to Vercel, live smoke test. The live test found one real defect ("Can't wait!" read as
+unclear), fixed in a follow-up commit and redeployed; the final live run passed 28 of 28. See `LIVE-VERIFICATION.md`.
+
 ## Not done, on purpose
 
 No connection to Supabase, no SQL executed, no apply-tool execute run, no migration or role change, no `.env.local`, no service-role key,

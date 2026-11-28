@@ -11,7 +11,13 @@ capacity and waitlists deterministically, and email the host a final headcount.
 > against a database** and the evaluator does not use it. Gemini is optional and unverified live; without a key a
 > labelled deterministic reader is used. See [docs/submission/EVALUATOR-GUIDE.md](docs/submission/EVALUATOR-GUIDE.md).
 
-## Try it (no setup beyond Node)
+## Live demo and source
+
+- Live: https://basil-brass-rsvp-agent.vercel.app (opens the evaluator; no login, no key)
+- Source: https://github.com/Aritra11022003/basil-brass-rsvp-agent
+- Verification of the live deployment: [docs/submission/LIVE-VERIFICATION.md](docs/submission/LIVE-VERIFICATION.md)
+
+## Try it locally (no setup beyond Node)
 
 ```bash
 npm install
