@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
-    return [{ source: "/", destination: "/dashboard", permanent: false }];
+    // Authorised exception to the M0 freeze: the public root opens the working RSVP evaluator. The interface demo stays at /dashboard.
+    return [{ source: "/", destination: "/lab", permanent: false }];
   },
   turbopack: {
     root: path.resolve(import.meta.dirname),

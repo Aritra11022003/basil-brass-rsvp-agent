@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { interpretFallback } from "@/lib/rsvp/fallback";
+import { decide } from "@/lib/rsvp/interpretation";
+
+const read = (m: string) => {
+  const i = interpretFallback(m);
+  return { i, d: decide(i) };
+};
+
+describe("deterministic fallback: attendance", () => {
+  it.each([
+    ["Yes, I will be there", "confirmed"],
+    ["Count me in!", "confirmed"],
+    ["Happy to attend, thank you", "confirmed"],
+    ["Sorry, I can't make it", "declined"],
+    ["Unfortunately we will not be able to attend", "declined"],
+    ["No", "declined"],
+    ["no thanks", "declined"],
+    ["Maybe, I will let you know", "maybe"],
+    ["I might come, not sure yet", "maybe"],
+    ["I can come only if my flight lands on time", "conditional"],
+    ["Yes but actually no", "unclear"],
+    ["Yes. No wait, I cannot make it.", "unclear"],
+    ["What time does it start?", "unclear"],
+    ["Call +91 98765 43210 to confirm", "unclear"],
+  ])("%s -> %s", (message, expected) => {
+    expect(read(message).d.attendance).toBe(expected);
+  });
+
+  it("does not treat an offer to help as a condition", () => {
+    expect(read("Yes I'll be there, let me know if I can bring anything").d.attendance).toBe(
+      "confirmed",
+    );
+  });
+
+  it("does not treat 'no problem' or 'no allergies' as a decline", () => {
+    expect(read("Yes, no problem at all").d.attendance).toBe("confirmed");
+    expect(read("Yes I will come. No allergies.").d.attendance).toBe("confirmed");
+  });
+});
+
+describe("deterministic fallback: plus-ones never invented", () => {
+  it.each([
+    ["Yes, +1", 1],
+    ["Count me in plus two", 2],
+    ["I'll attend with my wife", 1],
+    ["Yes, party of 4", 3],
+    ["Yes, just me", 0],
+  ])("%s -> %s", (message, count) => {
+    const { d } = read(message);
+    expect(d.plusOnesAccepted).toBe(count);
+    expect(d.plusOneAmbiguous).toBe(false);
+  });
+
+  it.each(["Yes, we will be there", "Yes, maybe bringing a friend", "I'll come with my family"])(
+    "%s keeps the party at the guest alone and asks",
+    (message) => {
+      const { d } = read(message);
+      expect(d.plusOnesAccepted).toBeNull();
+      expect(d.plusOneAmbiguous).toBe(true);
+      expect(d.needsClarification).toBe(true);
+    },
+  );
+
+  it("never reads a phone number as a plus-one count", () => {
+    const { i } = read("Yes I will come, reach me on +91 98765 43210");
+    expect(i.plusOnes.count).toBeNull();
+    expect(i.plusOnes.ambiguous).toBe(false);
+  });
+});
+
+describe("deterministic fallback: dietary", () => {
+  it("quotes its evidence and never invents an allergy", () => {
+    const { i } = read("Yes, I am allergic to peanuts and my wife is vegetarian");
+    const names = i.dietary.map((d) => d.requirement);
+    expect(names).toContain("allergy: peanuts");
+    expect(names).toContain("vegetarian");
+    for (const d of i.dietary)
+      expect("Yes, I am allergic to peanuts and my wife is vegetarian").toContain(d.evidence);
+  });
+
+  it.each([
+    "Yes, no allergies",
+    "I am not vegetarian, yes I will come",
+    "Yes, no dietary restrictions",
+    "Yes. Not allergic to anything.",
+  ])("%s -> no dietary items", (message) => {
+    expect(read(message).i.dietary).toEqual([]);
+  });
+});
+
+describe("deterministic fallback: opt-out", () => {
+  it.each([
+    "Please stop emailing me",
+    "unsubscribe",
+    "Remove me from your list",
+    "Do not contact me again",
+  ])("%s", (message) => {
+    const { d } = read(message);
+    expect(d.optOut).toBe(true);
+    expect(d.optOutEvidence.length).toBeGreaterThan(0);
+  });
+
+  it("overrides a yes in the same message", () => {
+    const { d } = read("Yes I'll come, but please stop emailing me");
+    expect(d.optOut).toBe(true);
+    expect(d.plusOnesAccepted).toBeNull();
+  });
+});

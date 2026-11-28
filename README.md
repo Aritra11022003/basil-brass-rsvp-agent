@@ -4,9 +4,21 @@ Examination prototype for Mesa School of Business (Term 2 mid-term build). The a
 Excel guest roster, send RSVP invitations and reminders, interpret natural-language replies, manage
 capacity and waitlists deterministically, and email the host a final headcount.
 
-> **Status: Milestone M1 (UI shell + dashboard) — in review.** The interface runs entirely on
-> clearly-labelled **synthetic demo data**. There is no database, email, Gemini integration, Excel
-> ingestion or RSVP logic yet. See [docs/milestones.md](docs/milestones.md).
+> **Status: a working RSVP evaluator exists at `/lab`.** Upload an event workbook, simulate invitations,
+> type any guest reply, and close the event for a final headcount report (CSV download). No login, no real email,
+> demo persistence in the browser only. The interface demo at `/dashboard` is the frozen M1 shell on synthetic data.
+> The M2 database layer exists as reviewed SQL and a server-side data layer but has **never been applied to or tested
+> against a database** and the evaluator does not use it. Gemini is optional and unverified live; without a key a
+> labelled deterministic reader is used. See [docs/submission/EVALUATOR-GUIDE.md](docs/submission/EVALUATOR-GUIDE.md).
+
+## Try it (no setup beyond Node)
+
+```bash
+npm install
+npm run build && npm start      # then open http://localhost:3000/lab
+```
+
+Use the sample workbook links on the page, or your own `.xlsx` with `Guests` and `Event` sheets.
 
 ## What exists in M1
 
@@ -41,7 +53,7 @@ No environment variables are required: the app starts in Demo Mode. Copy `.env.e
 | `npm run test:unit`        | Vitest unit tests                                       |
 | `npm run test:integration` | Vitest integration tests (none yet in M0)               |
 | `npm run test:e2e`         | Playwright (run `npx playwright install chromium` once) |
-| `npm run eval`             | Evaluation harness (empty until M10)                    |
+| `npm run eval`             | Independent evaluation suite (workbooks, replies, flow) |
 | `npm run build`            | Production build                                        |
 
 ## Stack
