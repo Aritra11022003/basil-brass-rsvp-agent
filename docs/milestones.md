@@ -4,8 +4,8 @@ One milestone at a time; each ends with review. Source: governing engineering in
 
 | #   | Name                              | Status      |
 | --- | --------------------------------- | ----------- |
-| M0  | Repository Foundation             | In review   |
-| M1  | Design System + Application Shell | Not started |
+| M0  | Repository Foundation             | Approved    |
+| M1  | Design System + Application Shell | In review   |
 | M2  | Database + Security               | Not started |
 | M3  | Excel Ingestion                   | Not started |
 | M4  | Event + Guest Lifecycle           | Not started |

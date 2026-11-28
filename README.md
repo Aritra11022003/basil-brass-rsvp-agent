@@ -4,8 +4,16 @@ Examination prototype for Mesa School of Business (Term 2 mid-term build). The a
 Excel guest roster, send RSVP invitations and reminders, interpret natural-language replies, manage
 capacity and waitlists deterministically, and email the host a final headcount.
 
-> **Status: Milestone M0 (repository foundation) only.** There is no dashboard, database, email,
-> Gemini integration, Excel ingestion or RSVP logic yet. See [docs/milestones.md](docs/milestones.md).
+> **Status: Milestone M1 (UI shell + dashboard) — in review.** The interface runs entirely on
+> clearly-labelled **synthetic demo data**. There is no database, email, Gemini integration, Excel
+> ingestion or RSVP logic yet. See [docs/milestones.md](docs/milestones.md).
+
+## What exists in M1
+
+Routes: `/` → `/dashboard`, `/dashboard`, `/dashboard/{checklist,budget,guest-seating,timeline,bookings,settings}`
+(honest "not available" placeholders), `/events`, `/guests`. No login, signup or keyed pages.
+Demo data lives in one typed source ([`lib/demo`](lib/demo)); every dashboard figure is derived from it.
+Screenshots of the running app: [docs/screenshots/m1](docs/screenshots/m1).
 
 ## Requirements
 
