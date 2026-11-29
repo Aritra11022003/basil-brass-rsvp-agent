@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { WorkbookParseResult } from "./types";
 import { validateWorkbookTables, type RawTable, type RawRow } from "./workbook-validate";
+import { inspectZip } from "./zip-guard";
 
 // Reads an .xlsx workbook held in memory and validates it. Nothing is written to disk or logged.
 // Server-only: the browser never loads the Excel library.
@@ -71,6 +72,17 @@ export async function parseWorkbookBuffer(
     return fail(
       "not_xlsx",
       "This is not an .xlsx workbook. Upload an Excel file saved as .xlsx (older .xls, .csv and renamed files are not supported).",
+    );
+  const archive = inspectZip(bytes);
+  if (!archive.ok && archive.corrupt)
+    return fail(
+      "corrupt_workbook",
+      "The workbook could not be opened. The file looks corrupt or is not a valid Excel workbook. Re-save it from Excel and try again.",
+    );
+  if (!archive.ok)
+    return fail(
+      "unsafe_archive",
+      `This file cannot be processed safely: ${archive.reason}. Upload a normal Excel workbook saved as .xlsx.`,
     );
   const workbook = new ExcelJS.Workbook();
   try {

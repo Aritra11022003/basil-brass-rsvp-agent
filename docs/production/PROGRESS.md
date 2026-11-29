@@ -11,6 +11,13 @@
 - New stateless HTTP engine API (`/api/v1/engine/*`) so a script can drive the whole workflow over HTTP (the L7 evaluation approach), with tests.
 - Not started: persistence, real email, scheduler, authentication, redesign (blocked or dependent; see BLOCKERS.md).
 
+## 29 November 2026, Production Readiness Phase 1 (local, uncommitted)
+
+- Security review of the evaluator routes: fixed a zip-bomb exposure and a body-size bypass; tested ReDoS, forged state, sender near-misses, replay, error leakage (SECURITY-REVIEW.md).
+- `/lab` restructured into an eight-step workflow with a needs-attention queue and a capacity/waitlist/VIP/dietary panel, all derived from real state; axe-core clean in three states (PHASE1-RESULTS.md).
+- Production architecture proposal, data-flow diagrams, security model, migration plan and a draft v2 schema (`design/`). Not applied, not executed.
+- Full check battery recorded in PHASE1-RESULTS.md. Not committed, not deployed.
+
 ## Earlier phases
 
 See `docs/submission/EXECUTION-LOG.md`.

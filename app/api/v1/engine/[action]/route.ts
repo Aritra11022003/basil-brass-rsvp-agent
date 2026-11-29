@@ -6,6 +6,7 @@ import { interpretMessage } from "@/lib/rsvp/gemini";
 import { MAX_UPLOAD_BYTES, parseWorkbookBuffer } from "@/lib/rsvp/workbook";
 import { parseEventState } from "@/lib/rsvp/state-validate";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
+import { checkBodyLength } from "@/lib/security/request-limits";
 
 // STATELESS engine API for scripted use (an evaluation script can drive the whole workflow over HTTP):
 //   POST /api/v1/engine/activate   multipart: file (.xlsx), event_index (optional)  -> { state }
@@ -34,9 +35,8 @@ export async function POST(
     return json(fail("RATE_LIMITED", "Too many requests. Please wait a moment.", requestId), 429, {
       "retry-after": "30",
     });
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES + 64 * 1024)
-    return json(fail("PAYLOAD_TOO_LARGE", "The request body is too large.", requestId), 413);
+  const limit = checkBodyLength(request.headers, MAX_JSON_BYTES + 64 * 1024);
+  if (limit) return json(fail(limit.code, limit.message, requestId), limit.status);
 
   try {
     if (action === "activate") {

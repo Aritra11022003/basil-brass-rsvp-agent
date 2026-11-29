@@ -15,7 +15,7 @@ Needed for any server-side persistence. Prepared and waiting: the five reviewed 
 (`docs/database/pre-rehearsal-review.md` section 4). First safe operations: `diagnostic` (read-only) then `rehearse` (everything rolled back).
 Request: provide an owner connection string for the session pooler in a git-ignored `.env.local` as documented in `docs/database/runbook.md`, and approve running `scripts/db/apply.mjs diagnostic`
 and `rehearse` with the printed confirmation token. Also decide the numeric provisioning limits (unapproved placeholders). Impact if declined: no persistence beyond the browser.
-Note: the M2 schema was designed for the capability-token workspace model; the assignment's workflow additionally needs tables for messages, interpretation evidence and state history (a new reviewed migration, not yet written).
+Note (Phase 1): a draft v2 schema now exists in `design/proposed-schema.sql` (parsed offline only). The M2 schema was designed for the capability-token workspace model; the assignment's workflow additionally needs tables for messages, interpretation evidence and state history (a new reviewed migration, not yet written).
 
 ## B-3 Real email delivery (PROVIDER + CREDENTIALS + AUTHORISATION NEEDED)
 

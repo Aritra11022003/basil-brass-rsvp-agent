@@ -6,15 +6,27 @@ import { resetRateLimits } from "@/lib/security/rate-limit";
 
 // The stateless engine API driven exactly as an external script would (no cookies, no browser headers).
 
-const call = (action: string, init: { json?: unknown; form?: FormData }) =>
-  POST(
-    new NextRequest(`http://localhost/api/v1/engine/${action}`, {
-      method: "POST",
-      headers: init.json !== undefined ? { "content-type": "application/json" } : undefined,
-      body: init.form ?? JSON.stringify(init.json),
-    }),
+// A real HTTP client declares its body size; the helper does the same so the size guard is exercised realistically.
+const call = async (action: string, init: { json?: unknown; form?: FormData }) => {
+  let body: BodyInit;
+  const headers: Record<string, string> = {};
+  if (init.form) {
+    const probe = new Request("http://localhost/x", { method: "POST", body: init.form });
+    const buf = new Uint8Array(await probe.arrayBuffer());
+    body = buf;
+    headers["content-type"] = probe.headers.get("content-type") ?? "";
+    headers["content-length"] = String(buf.byteLength);
+  } else {
+    const text = JSON.stringify(init.json);
+    body = text;
+    headers["content-type"] = "application/json";
+    headers["content-length"] = String(new TextEncoder().encode(text).byteLength);
+  }
+  return POST(
+    new NextRequest(`http://localhost/api/v1/engine/${action}`, { method: "POST", headers, body }),
     { params: Promise.resolve({ action }) },
   );
+};
 
 async function activate(guests = 5, capacity = 4) {
   const form = new FormData();
@@ -110,7 +122,11 @@ describe("stateless engine API", () => {
     expect((await call("close", { json: { state: { ...state, closed: true } } })).status).toBe(400);
     expect((await call("nonsense", { json: {} })).status).toBe(404);
     const res = await POST(
-      new NextRequest("http://localhost/api/v1/engine/reply", { method: "POST", body: "not json" }),
+      new NextRequest("http://localhost/api/v1/engine/reply", {
+        method: "POST",
+        body: "not json",
+        headers: { "content-length": "8" },
+      }),
       { params: Promise.resolve({ action: "reply" }) },
     );
     expect(res.status).toBe(400);

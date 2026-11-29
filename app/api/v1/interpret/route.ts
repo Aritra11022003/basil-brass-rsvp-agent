@@ -5,6 +5,7 @@ import { interpretMessage } from "@/lib/rsvp/gemini";
 import { MAX_MESSAGE_LENGTH } from "@/lib/rsvp/interpretation";
 import { isSameOriginRequest } from "@/lib/security/origin-check";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
+import { checkBodyLength } from "@/lib/security/request-limits";
 
 // Interprets one simulated guest reply. Uses Gemini server-side when GEMINI_API_KEY is configured, otherwise the deterministic
 // fallback. The response always states which provider produced the reading. No guest identity is sent to any provider.
@@ -24,6 +25,8 @@ export async function POST(request: NextRequest) {
       { "retry-after": "30" },
     );
 
+  const limit = checkBodyLength(request.headers, 16 * 1024);
+  if (limit) return json(fail(limit.code, limit.message, requestId), limit.status);
   let body: unknown;
   try {
     body = await request.json();

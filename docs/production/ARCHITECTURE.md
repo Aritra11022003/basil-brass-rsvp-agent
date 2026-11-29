@@ -24,3 +24,5 @@ flowchart LR
 
 Server-side repository interface (in-memory adapter for tests, Postgres adapter behind the M2 least-privilege role), an email-provider adapter with a sandbox implementation,
 a scheduler that closes windows and sends reminders, authentication and workspaces if the "no login" constraint is lifted. None of this exists yet.
+
+Full production proposal (components, data flows, security model, migration plan, draft schema): `design/PRODUCTION-ARCHITECTURE.md`, `design/proposed-schema.sql`. Security review: `SECURITY-REVIEW.md`.
