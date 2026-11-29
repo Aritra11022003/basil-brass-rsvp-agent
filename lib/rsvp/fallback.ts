@@ -37,8 +37,19 @@ const NUMBER_WORDS: Record<string, number> = {
   eight: 8,
   nine: 9,
   ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
 };
-const NUM = "(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)";
+const NUM =
+  "(\\d{1,2}|twenty|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|one|two|three|four|five|six|seven|eight|nine|ten)";
 const toNumber = (s: string): number => {
   const k = s.toLowerCase();
   return k in NUMBER_WORDS ? NUMBER_WORDS[k] : Number(k);
@@ -47,6 +58,10 @@ const toNumber = (s: string): number => {
 // ---- opt-out ----------------------------------------------------------------------------------------------------------
 const OPT_OUT = [
   /\bunsubscribe\b/i,
+  /^\s*stop[\s.!]*$/i,
+  /\b(?:do not|don['’]?t|dont)\s+wish\s+to\s+(?:receive|be contacted|hear)\b/i,
+  /\bno\s+longer\s+(?:wish|want)\s+to\s+(?:receive|be contacted|hear)\b/i,
+  /\bno\s+further\s+(?:communication|contact|emails|messages)\b/i,
   /\bopt[\s-]?out\b/i,
   /\bstop\s+(?:emailing|messaging|contacting|writing to|sending(?: me)?(?: emails| messages)?)\b/i,
   /\b(?:do not|don['’]?t|dont)\s+(?:contact|email|message|write to|text)\s+(?:me|us)\b/i,
@@ -59,6 +74,7 @@ const OPT_OUT = [
 
 // ---- attendance -------------------------------------------------------------------------------------------------------
 const DECLINE = [
+  /\bi\s+(?:can['’]?t|cannot|won['’]?t)\s*[.!]*\s*$/i,
   /\b(?:can['’]?t|cannot|can not|cant)\s+(?:possibly\s+)?(?:make|attend|come|join|be there|be present|participate|be with you)\b/i,
   /\b(?:won['’]?t|will not|wont)\s+(?:be able to\s+)?(?:make|attend|come|join|be there|be present)\b/i,
   /\b(?:unable|not able)\s+to\s+(?:make|attend|come|join|be there)\b/i,
@@ -82,7 +98,8 @@ const DECLINE = [
   /(?:[.!?;]\s+)no[.!,]?(?=\s|$)(?![\s-]*(?:problem|worries|rush|issue|dietary|allerg|pork|beef|meat|shellfish|alcohol|eggs?|fish|onion|garlic|dairy|nuts?|gluten|plus|guests?|more|need|doubt))/i,
 ];
 const BARE_NO = /^\s*(?:no|nope|nah|no\s+sorry|sorry,?\s+no)[\s.!]*$/i;
-const LEADING_NO = /^\s*no\b[\s,.!-]/i;
+const LEADING_NO =
+  /^\s*no\b(?![\s,.!-]*(?:problem|worries|worry|issue|trouble|doubt|probs?\b|rush|need))[\s,.!-]/i;
 
 const ACCEPT_STRONG = [
   /\bcount\s+(?:me|us)\s+in\b/i,
@@ -129,6 +146,8 @@ const MAYBE = [
   /\bfingers\s+crossed\b/i,
   /\blet\s+(?:you|us)\s+know\s+(?:later|closer|soon|nearer)\b/i,
   /\bprobably\b/i,
+  /\blikely\b/i,
+  /\bhopefully\b/i,
   /\bnot\s+yet\s+(?:sure|decided|certain)\b/i,
   /\bhaven['’]?t\s+decided\b/i,
   /\b50\s*[/-]\s*50\b/i,
@@ -199,28 +218,39 @@ function findPlusOnes(text: string): PlusCandidate | null {
   // +1, +2 but not phone numbers (+91...).
   for (const h of findAll(text, [/(?<![\w+])\+\s?([1-9])(?!\d)(?![\s.-]*\(?\d{2,})/]))
     push(Number(/\d/.exec(h.text)?.[0] ?? "0"), 0.95, h);
-  for (const h of findAll(text, [new RegExp(`\\bplus[\\s-]?${NUM}\\b`, "i")])) {
+  for (const h of findAll(text, [
+    new RegExp(`(?<!\\b(?:no|without|not|any)\\s+(?:a\\s+)?)\\bplus[\\s-]?${NUM}\\b`, "i"),
+  ])) {
     const n = /(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*$/i.exec(h.text)?.[1];
     if (n) push(toNumber(n), 0.94, h);
   }
-  for (const h of findAll(text, [/\bplus[\s-]?one\b/i])) push(1, 0.94, h);
+  for (const h of findAll(text, [/(?<!\b(?:no|without|not|any)\s+(?:a\s+)?)\bplus[\s-]?one\b/i]))
+    push(1, 0.94, h);
   // "with my wife", "bringing my partner" -> exactly one.
   for (const h of findAll(text, [
     new RegExp(
-      `\\b(?:bring(?:ing)?|with|and|plus|along with|accompanied by|taking)\\s+(?:my|our)\\s+(?:${RELATIONS})\\b`,
+      `\\b(?:bring(?:ing)?|with|and|plus|along with|accompanied by|taking)\\s+(?:my|our|the)\\s+(?:${RELATIONS})\\b`,
       "i",
     ),
   ]))
     push(/\bparents\b/i.test(h.text) ? 2 : 1, 0.92, h);
+  // "my partner and I", "my wife and me": the guest plus exactly one named relation.
+  for (const h of findAll(text, [
+    new RegExp(`\\bmy\\s+(?:${RELATIONS})\\s+and\\s+(?:i|me)\\b`, "i"),
+  ]))
+    push(1, 0.92, h);
   // "with my 2 kids", "and our three friends"
   for (const h of findAll(text, [
     new RegExp(
-      `\\b(?:bring(?:ing)?|with|and|plus|along with|taking)\\s+(?:my|our)\\s+${NUM}\\s+(?:kids|children|friends|guests|colleagues|cousins|relatives)\\b`,
+      `\\b(?:bring(?:ing)?|with|and|plus|along with|taking)\\s+(?:(?:my|our)\\s+)?${NUM}\\s+(?:kids|children|friends|guests|colleagues|cousins|relatives)\\b`,
       "i",
     ),
   ])) {
     const n = new RegExp(NUM, "i").exec(
-      h.text.replace(/^(?:bring(?:ing)?|with|and|plus|along with|taking)\s+(?:my|our)\s+/i, ""),
+      h.text.replace(
+        /^(?:bring(?:ing)?|with|and|plus|along with|taking)\s+(?:(?:my|our)\s+)?/i,
+        "",
+      ),
     )?.[1];
     if (n) push(toNumber(n), 0.92, h);
   }
@@ -262,7 +292,7 @@ function findPlusOnes(text: string): PlusCandidate | null {
       `\\b${NUM}\\s+(?:of us(?!\\s+(?:is|are|has|have|was|were|will|would|can|cannot|can['’]?t|needs?|eats?|does|doesn['’]?t|do|don['’]?t|likes?))|people|persons|adults)\\b`,
       "i",
     ),
-    new RegExp(`\\bwe(?:['’]ll| will| are|['’]re)\\s+${NUM}\\b`, "i"),
+    new RegExp(`\\bwe(?:['’]ll| will| are|['’]re)\\s+(?:be\\s+)?${NUM}\\b`, "i"),
   ])) {
     const n = new RegExp(NUM, "i").exec(h.text)?.[1];
     if (n && toNumber(n) >= 1) push(toNumber(n) - 1, 0.9, h);
@@ -270,7 +300,21 @@ function findPlusOnes(text: string): PlusCandidate | null {
   for (const h of findAll(text, [/\b(?:both of us|the two of us|we both|us two)\b/i]))
     push(1, 0.9, h);
 
+  // A self-correction ("2 guests, actually make that 3", "no sorry, only 1") or a deferral ("I'll let you know about my plus-one later") means the
+  // count is not settled: never pick either number. An adult count together with children ("2 adults and 1 child") is also not a settled party size.
+  const CORRECTION = new RegExp(
+    `\\b(?:no,?\\s+(?:wait|sorry)|wait,?\\s+no|actually|i\\s+mean|make\\s+that|scratch\\s+that|correction|sorry,?\\s+(?:just|only))\\b[^.!?]*\\b(?:${NUM.slice(1, -1)}|just|only|alone|myself)\\b`,
+    "i",
+  );
+  const DEFERRED =
+    /\b(?:plus[\s-]?one|guests?|friends?|wife|husband|partner|spouse|family)\b[^.!?]{0,30}\b(?:later|tbd|tbc|not decided|let you know|will confirm|to be confirmed)\b/i;
+  const ADULTS_AND_KIDS = new RegExp(
+    `\\b${NUM}\\s+adults?\\b[^.!?]*\\b(?:child|children|kid|kids|infant|baby|toddler)\\b|\\b(?:child|children|kid|kids|infant|baby|toddler)\\b[^.!?]*\\b${NUM}\\s+adults?\\b`,
+    "i",
+  );
   if (candidates.length > 0) {
+    const flag = CORRECTION.exec(text) ?? DEFERRED.exec(text) ?? ADULTS_AND_KIDS.exec(text);
+    if (flag) return { count: null, confidence: 0.5, evidence: candidates[0].evidence };
     const counts = new Set(candidates.map((c) => c.count));
     if (counts.size > 1 || counts.has(null)) {
       return { count: null, confidence: 0.5, evidence: candidates[0].evidence };
@@ -286,6 +330,10 @@ function findPlusOnes(text: string): PlusCandidate | null {
     /\ba\s+few\s+(?:friends|people|guests)\b/i,
     /\bmy\s+(?:wife|husband|partner|spouse|girlfriend|boyfriend|fianc[ée]e?)\b/i,
     /\bwith\s+(?:a\s+)?(?:friend|guest|someone|somebody)\b/i,
+    // anything that says other people are coming but gives no usable number: flag it, never seat the guest as if alone silently
+    /\b(?:bring(?:ing)?|brought|accompanied\s+by|taking|along\s+with|plus|with)\b[^.!?\n]{0,40}\b(?:guests?|friends?|colleagues?|co-?workers?|people|persons?|family|families|relatives?|kids?|children|couple|group|team|others?|parents?|spouse|partner|wife|husband)\b/i,
+    new RegExp(`\\b${NUM}\\s*\\([a-z]+\\)\\s+(?:guests?|friends?|people|kids|children)\\b`, "i"),
+    /\bplus[\s-]?one\b/i,
   ]);
   if (ambiguous.length > 0) return { count: null, confidence: 0.5, evidence: ambiguous[0].text };
   return null;

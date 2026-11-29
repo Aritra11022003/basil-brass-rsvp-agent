@@ -3,7 +3,7 @@
 // No email is ever sent: every "message" is an entry in the simulated communication history.
 
 import { allocate } from "./allocation";
-import { decide } from "./interpretation";
+import { decide, stripQuotedReply } from "./interpretation";
 import { buildReport } from "./report";
 import {
   MS_PER_MINUTE,
@@ -356,7 +356,8 @@ export async function processReply(
     };
   }
 
-  const result = await interpret(body);
+  // Read only what the guest wrote, not the thread their email client quoted underneath.
+  const result = await interpret(stripQuotedReply(body));
   const decision = decide(result.interpretation);
   let next: EventState = withMessage({ ...state, now: at }, at, {
     ...inbound,

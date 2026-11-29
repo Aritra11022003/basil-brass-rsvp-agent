@@ -61,6 +61,35 @@ export function evidenceInMessage(evidence: string, message: string): boolean {
   return e.length > 0 && squash(message).includes(e);
 }
 
+/**
+ * Removes what an email client adds to a reply: quoted lines ("> ..."), the "On <date>, <name> wrote:" line and everything after it, forwarded-message
+ * headers, and our own invitation sentences if they were pasted back. Without this, a plain "Yes" that quotes the invitation would be read as an
+ * opt-out (the invitation says "To stop receiving emails, reply and ask to opt out") or as dietary or plus-one text. The original reply is still stored
+ * and shown unchanged; only the reading is done on what the guest actually wrote.
+ */
+export function stripQuotedReply(message: string): string {
+  const lines = message.replace(/\r\n?/g, "\n").split("\n");
+  const kept: string[] = [];
+  for (const line of lines) {
+    if (
+      /^\s*(?:on\s.{3,200}\swrote:?|-{2,}\s*(?:original message|forwarded message)\s*-{2,}|_{5,}|from:\s.+)\s*$/i.test(
+        line,
+      )
+    )
+      break;
+    if (/^\s*>/.test(line)) continue;
+    kept.push(line);
+  }
+  return kept
+    .join("\n")
+    .replace(
+      /please reply to this email to say whether you can attend[^\n]*?(?:allergies|\.)/gi,
+      " ",
+    )
+    .replace(/to stop receiving emails, reply and ask to opt out\.?/gi, " ")
+    .trim();
+}
+
 export type ParseOutcome = { ok: true; value: Interpretation } | { ok: false; errors: string[] };
 
 /**
