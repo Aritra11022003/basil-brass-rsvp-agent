@@ -6,7 +6,7 @@ import { interpretMessage } from "@/lib/rsvp/gemini";
 import { MAX_UPLOAD_BYTES, parseWorkbookBuffer } from "@/lib/rsvp/workbook";
 import { parseEventState } from "@/lib/rsvp/state-validate";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
-import { checkBodyLength } from "@/lib/security/request-limits";
+import { formDataFromBytes, readBoundedBody } from "@/lib/security/request-limits";
 
 // STATELESS engine API for scripted use (an evaluation script can drive the whole workflow over HTTP):
 //   POST /api/v1/engine/activate   multipart: file (.xlsx), event_index (optional)  -> { state }
@@ -35,8 +35,8 @@ export async function POST(
     return json(fail("RATE_LIMITED", "Too many requests. Please wait a moment.", requestId), 429, {
       "retry-after": "30",
     });
-  const limit = checkBodyLength(request.headers, MAX_JSON_BYTES + 64 * 1024);
-  if (limit) return json(fail(limit.code, limit.message, requestId), limit.status);
+  const raw = await readBoundedBody(request, MAX_JSON_BYTES + 64 * 1024);
+  if (!raw.ok) return json(fail(raw.code, raw.message, requestId), raw.status);
 
   try {
     if (action === "activate") {
@@ -51,7 +51,12 @@ export async function POST(
           ),
           415,
         );
-      const form = await request.formData();
+      let form: FormData;
+      try {
+        form = await formDataFromBytes(request.headers.get("content-type") ?? "", raw.bytes);
+      } catch {
+        return json(fail("BAD_UPLOAD", "The upload could not be read.", requestId), 400);
+      }
       const file = form.get("file");
       if (!(file instanceof File))
         return json(fail("MISSING_FILE", "No workbook file was uploaded.", requestId), 400);
@@ -94,7 +99,7 @@ export async function POST(
 
     let body: Record<string, unknown>;
     try {
-      body = (await request.json()) as Record<string, unknown>;
+      body = JSON.parse(new TextDecoder().decode(raw.bytes)) as Record<string, unknown>;
     } catch {
       return json(fail("INVALID_JSON", "The request body must be JSON.", requestId), 400);
     }

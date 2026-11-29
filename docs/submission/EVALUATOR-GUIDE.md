@@ -2,6 +2,8 @@
 
 Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-rsvp-agent.vercel.app/ ; locally `http://localhost:3000/`). No login, no API-key form, no preloaded data. The earlier interface demo (frozen M1, synthetic and read-only) remains at `/dashboard` and is linked from the evaluator header; it has no link back to `/lab`.
 
+> **Interface update (Phase 2, local, not yet released).** The single-page evaluator described below is now a console with a left navigation. The behaviour is the same; the steps live on these pages: **Create event** under Events (upload, validate, choose event, activate), **RSVP Inbox** (type replies, needs-attention queue, messages), **Event** workspace (reminders, clock, close, deadline), **Live Activity** (a trace of every operation), **Guests**, **Waitlist**, **Reports** (final report, host email, CSV) and **Settings** (reset, health). Wording of buttons and labels is unchanged. The deployed release `ee59a54` still has the single-page layout.
+
 ## What it does
 
 1. **Upload a workbook** (`.xlsx`). Sheets `Guests` (guest_id, name, email, vip) and `Event` (event_id, event_name, venue_capacity,

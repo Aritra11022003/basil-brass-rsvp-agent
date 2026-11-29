@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { POST as enginePost } from "@/app/api/v1/engine/[action]/route";
 import { POST as parsePost } from "@/app/api/v1/workbook/parse/route";
 import { POST as interpretPost } from "@/app/api/v1/interpret/route";
-import { checkBodyLength } from "@/lib/security/request-limits";
+import { checkBodyLength, readBoundedBody } from "@/lib/security/request-limits";
 import { resetRateLimits } from "@/lib/security/rate-limit";
 import { inspectZip, ZIP_LIMITS } from "@/lib/rsvp/zip-guard";
 import { parseWorkbookBuffer, buildSampleWorkbook } from "@/lib/rsvp/workbook";
@@ -120,48 +120,138 @@ describe("zip bomb protection", () => {
 
 // ---- request size enforcement -----------------------------------------------------------------------------------------
 
-describe("request size enforcement", () => {
-  it("requires a declared, bounded Content-Length", () => {
-    const h = (v: string | null) => ({ get: () => v });
-    expect(checkBodyLength(h(null), 100)).toMatchObject({ status: 411 });
-    expect(checkBodyLength(h("abc"), 100)).toMatchObject({ status: 411 });
-    expect(checkBodyLength(h("-5"), 100)).toMatchObject({ status: 411 });
+describe("request size enforcement (bounded streaming)", () => {
+  const h = (v: string | null) => ({ get: () => v });
+  const url = (p: string) => `http://localhost${p}`;
+  const streamOf = (chunks: Uint8Array[], onCancel?: () => void) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        for (const x of chunks) c.enqueue(x);
+        c.close();
+      },
+      cancel: onCancel,
+    });
+  const chunked = (p: string, chunks: Uint8Array[], headers: Record<string, string> = {}) =>
+    new NextRequest(url(p), {
+      method: "POST",
+      body: streamOf(chunks),
+      headers: { "content-type": "application/json", ...headers },
+      duplex: "half",
+    });
+  const bytes = (n: number, v = 0x61) => new Uint8Array(n).fill(v);
+  const enc = (t: string) => new TextEncoder().encode(t);
+
+  it("checks a declared Content-Length: missing is allowed, malformed is 400, too large is 413", () => {
+    expect(checkBodyLength(h(null), 100)).toBeNull();
+    expect(checkBodyLength(h("abc"), 100)).toMatchObject({ status: 400 });
+    expect(checkBodyLength(h("-5"), 100)).toMatchObject({ status: 400 });
     expect(checkBodyLength(h("101"), 100)).toMatchObject({ status: 413 });
     expect(checkBodyLength(h("100"), 100)).toBeNull();
   });
 
-  const url = (p: string) => `http://localhost${p}`;
+  it("readBoundedBody accepts a small body with no Content-Length (chunked)", async () => {
+    const r = await readBoundedBody(
+      { headers: h(null), body: streamOf([enc("hel"), enc("lo")]) },
+      100,
+    );
+    expect(r.ok && new TextDecoder().decode(r.bytes)).toBe("hello");
+  });
 
-  it("engine, parse and interpret routes refuse a body that declares no size or too much", async () => {
-    const noLen = (p: string, body: string) =>
-      new NextRequest(url(p), {
-        method: "POST",
-        body,
-        headers: { "content-type": "application/json" },
-      });
-    const e = await enginePost(noLen("/api/v1/engine/close", "{}"), {
-      params: Promise.resolve({ action: "close" }),
-    });
-    expect(e.status).toBe(411);
-    const p = await parsePost(
+  it("readBoundedBody stops and cancels an oversized stream with no Content-Length", async () => {
+    let cancelled = false;
+    const big = streamOf(
+      Array.from({ length: 50 }, () => bytes(1000)),
+      () => {
+        cancelled = true;
+      },
+    );
+    const r = await readBoundedBody({ headers: h(null), body: big }, 10_000);
+    expect(r).toMatchObject({ ok: false, status: 413, code: "PAYLOAD_TOO_LARGE" });
+    expect(cancelled).toBe(true);
+  });
+
+  it("readBoundedBody does not trust a Content-Length that understates the body", async () => {
+    const r = await readBoundedBody({ headers: h("5"), body: streamOf([bytes(5000)]) }, 1000);
+    expect(r).toMatchObject({ ok: false, status: 413 });
+  });
+
+  it("readBoundedBody refuses a huge declared length without reading the body", async () => {
+    let opened = false;
+    const body = {
+      getReader() {
+        opened = true;
+        throw new Error("must not be read");
+      },
+    } as unknown as ReadableStream<Uint8Array>;
+    const r = await readBoundedBody({ headers: h("99999999"), body }, 1000);
+    expect(r).toMatchObject({ ok: false, status: 413 });
+    expect(opened).toBe(false);
+  });
+
+  it("the engine route itself returns 413 for an oversized streamed body (application-level)", async () => {
+    const res = await enginePost(
+      chunked(
+        "/api/v1/engine/close",
+        Array.from({ length: 6 }, () => bytes(1024 * 1024)),
+      ),
+      { params: Promise.resolve({ action: "close" }) },
+    );
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.code).toBe("PAYLOAD_TOO_LARGE");
+  });
+
+  it("the interpret route returns 413 for an oversized streamed body and accepts a small chunked one", async () => {
+    const hdr = { "sec-fetch-site": "same-origin" };
+    const big = await interpretPost(
+      chunked("/api/v1/interpret", [bytes(10_000), bytes(10_000)], hdr) as NextRequest,
+    );
+    expect(big.status).toBe(413);
+    const small = await interpretPost(
+      chunked("/api/v1/interpret", [enc('{"message":"Yes, '), enc('count me in"}')], hdr),
+    );
+    expect(small.status).toBe(200);
+  });
+
+  it("the parse route returns 413 for an oversized streamed upload", async () => {
+    const res = await parsePost(
       new NextRequest(url("/api/v1/workbook/parse"), {
         method: "POST",
-        body: "x",
+        body: streamOf(Array.from({ length: 6 }, () => bytes(1024 * 1024))),
         headers: {
           "content-type": "multipart/form-data; boundary=x",
           "sec-fetch-site": "same-origin",
         },
+        duplex: "half",
       }),
     );
-    expect(p.status).toBe(411);
-    const i = await interpretPost(
-      new NextRequest(url("/api/v1/interpret"), {
+    expect(res.status).toBe(413);
+  });
+
+  it("malformed requests: bad JSON and bad Content-Length are rejected with 400, not 500", async () => {
+    const badJson = await enginePost(chunked("/api/v1/engine/close", [enc("{not json")]), {
+      params: Promise.resolve({ action: "close" }),
+    });
+    expect(badJson.status).toBe(400);
+    const badLen = await enginePost(
+      new NextRequest(url("/api/v1/engine/close"), {
         method: "POST",
         body: "{}",
-        headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" },
+        headers: { "content-type": "application/json", "content-length": "12abc" },
       }),
+      { params: Promise.resolve({ action: "close" }) },
     );
-    expect(i.status).toBe(411);
+    expect([400, 413]).toContain(badLen.status);
+    const empty = await enginePost(
+      new NextRequest(url("/api/v1/engine/close"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+      }),
+      { params: Promise.resolve({ action: "close" }) },
+    );
+    expect(empty.status).toBe(400);
+  });
+
+  it("declared oversize is refused up front by every route", async () => {
     const big = await enginePost(
       new NextRequest(url("/api/v1/engine/close"), {
         method: "POST",
@@ -171,18 +261,6 @@ describe("request size enforcement", () => {
       { params: Promise.resolve({ action: "close" }) },
     );
     expect(big.status).toBe(413);
-    const bigInterpret = await interpretPost(
-      new NextRequest(url("/api/v1/interpret"), {
-        method: "POST",
-        body: "{}",
-        headers: {
-          "sec-fetch-site": "same-origin",
-          "content-type": "application/json",
-          "content-length": "99999",
-        },
-      }),
-    );
-    expect(bigInterpret.status).toBe(413);
   });
 
   it("never echoes internals in an error body", async () => {

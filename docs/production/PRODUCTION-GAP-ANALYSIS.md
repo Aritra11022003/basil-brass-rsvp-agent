@@ -22,3 +22,13 @@ Gap = what a production-ready RSVP platform needs, minus what exists and is veri
 The assignment's single-event workflow now matches the written brief and is tested offline. It is **not** the multi-user, database-backed, email-sending platform the new
 request describes. Most of that platform is blocked on decisions or approvals that this work may not take (database changes, real email, credentials, an authentication model
 that contradicts a standing constraint). See BLOCKERS.md for the exact requests.
+
+## Update after Phase 2 (local, uncommitted)
+
+| Area                                                       | Change                                                                                                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI redesign                                                | A ten-page dark console now exists on browser-held data. It is real UI over a single browser-stored event, not a multi-user product                            |
+| Observability                                              | `GET /api/v1/health` added. Still no structured logs, request tracing or alerting                                                                              |
+| Security                                                   | Streaming body-size enforcement, CSP and headers, audit triage with test evidence, remaining API risks documented                                              |
+| Testing                                                    | Added repository/service, evaluation, security-header, health and dependency-triage tests; E2E now covers every console page with axe-core and overflow checks |
+| Persistence / email / live AI / scheduler / authentication | Unchanged: still blocked (B-1 to B-5)                                                                                                                          |

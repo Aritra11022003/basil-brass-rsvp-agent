@@ -37,3 +37,10 @@ Cannot be produced by this work.
 ## B-7 Unidentified 20% of the grading rubric (USER ACTION)
 
 Draft message ready in `docs/submission/INSTRUCTOR-CLARIFICATION.md`.
+
+## Decisions needed that do not block other work (added in Phase 2)
+
+- **D-1 Release of Phase 2:** the work is local and uncommitted; releasing it needs your approval.
+- **D-2 CSP strictness:** a nonce-based CSP removes `'unsafe-inline'` for scripts but forces dynamic rendering of every route. Decide whether that rendering trade-off is acceptable.
+- **D-3 exceljs and uuid:** choose between waiting for an upstream release or trialling an npm `overrides` pin on a branch (see SECURITY-REVIEW.md). No change was made.
+- **D-4 Shared rate limiting:** the in-memory limiter is per instance; a shared store needs a service decision (and, if it is a database, B-2).

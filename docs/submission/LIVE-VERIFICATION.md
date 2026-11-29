@@ -1,3 +1,36 @@
+# Release `ee59a54` (Production Readiness Phase 1): live evidence
+
+Pushed to `milestone/m2-p0-environment` on 29 November 2026; the Vercel Git integration built it automatically (Vercel commit status for `ee59a54`: `success`, deployment link ending
+`C4w9j7tfJucNwDiQKzDmGt7bkZyt`). The alias https://basil-brass-rsvp-agent.vercel.app served this code: behaviour that exists only in `ee59a54` (an HTTP 411 for a chunked body) was observed on it.
+No environment variables were set. This section describes only that release. Release `ee59a54` required a `Content-Length` header (HTTP 411 without one); that rule is replaced
+in later local work by bounded streaming enforcement and is **not yet released**, so it must not be read as the current deployed behaviour of any later commit.
+
+**Application-level checks (requests answered by this application's own code), 22 of 22 passed.** Run with Node `fetch`/`FormData` and `curl`:
+
+- valid workbook parse (multipart with client-computed Content-Length) and engine activate;
+- a chunked request with no Content-Length refused with the application's own 411 `LENGTH_REQUIRED` (curl, engine and interpret routes);
+- a corrupt "PK" archive reported as `corrupt_workbook`, and a declared 1.5 GB zip bomb reported as `unsafe_archive` (HTTP 422);
+- forged state: wrong type, duplicate guest ids, and a closed state with no report all refused with HTTP 400;
+- invalid senders (unknown address, plus-tag and case tricks, malformed display name) refused with 422 and no state change;
+- a valid reply, a replayed identical reply (no change to status, party size or confirmation order), reminders, closure with the final report and `Final headcount` email,
+  a second closure (identical report, no extra messages), and a late reply after closure (report unchanged);
+- unknown action 404, malformed JSON 400, interpret without a same-origin header 403.
+
+**Known gap in this release's ZIP check.** The zip-bomb test above used an archive whose declared sizes were honest. `ee59a54` only reads declared sizes, so an archive that _understates_ its size is not stopped by it (measured locally: the library allocated about 359 MB before failing). That case was not tested on the live site. It is fixed in later, unreleased local work (see `docs/production/SECURITY-REVIEW.md`).
+
+**Platform-level observations (answered by Vercel before the application ran), not application tests.** A JSON body of about 4.5 MB to an engine route returned 413 with `server: Vercel`,
+and a 5 MB upload returned 413. Vercel enforces its own request-body ceiling of about 4.5 MB for serverless functions, so the application's own 413 branch could not be reached by sending
+larger bodies to the production URL. That branch is exercised instead by unit tests that call the route handlers directly with oversized streamed bodies (see `tests/unit/security-engine.test.ts`).
+A body between this application's limit (4 MB plus 64 KB for the engine route) and Vercel's ceiling is the only range where the application's own 413 could be seen live; it was not tried.
+
+**Browser checks against the alias, 21 of 21 passed** (Playwright, Chromium): `/` redirects to `/lab`; the evaluator journeys; the eight-step workflow; the needs-attention and capacity panels from real state;
+no horizontal overflow at phone, tablet and desktop widths; axe-core (WCAG 2.x A and AA rules) with no violations in the upload, active and closed states; corrupt-file handling; a 500-guest workbook.
+A separate scripted run downloaded both CSV exports, and recorded 0 console errors and 0 failed or 4xx/5xx requests.
+
+Not tested live: real email, live Gemini, any database, authentication (none exist).
+
+---
+
 # Publication and live verification
 
 | Item                      | Value                                                                                                                      |

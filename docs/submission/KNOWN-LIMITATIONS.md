@@ -62,3 +62,12 @@ Listed so a reviewer does not have to discover them.
 - `postgres@4.1.1` and `libpg-query@17.8.3` are development dependencies. `postgres` must be promoted to a runtime dependency before any
   deployment, and only after pooler compatibility tests pass.
 - No deployment was made, no screenshots were generated for M2 (there is no new interface), and no external integration was exercised.
+
+## Added in Phase 2 (local, not yet released)
+
+- The console holds **one event at a time in this browser**. "Events in this browser: 1" is literal. There is no multi-event workspace, no accounts and no server storage.
+- The Live Activity trace timings are measured in the browser and are mostly sub-millisecond; bar widths are scaled for readability and the page says so.
+- Evaluations run scripted scenarios in the browser with the deterministic reader and a fixed clock. They are **sandbox runs, not production executions**, and regression comparison is between runs in this browser.
+- The Content Security Policy allows inline scripts (a nonce policy would force dynamic rendering of every page).
+- There is no chart or number for model usage or cost, because nothing meters it.
+- The frozen M1 pages (`/dashboard`, `/events`, `/guests`) show one automated WCAG 2.1 A finding each (`label-content-name-mismatch`); they are frozen and were not changed.

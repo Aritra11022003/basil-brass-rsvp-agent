@@ -3,7 +3,7 @@ import { fail, newRequestId, ok } from "@/lib/errors/envelope";
 import { MAX_UPLOAD_BYTES, parseWorkbookBuffer } from "@/lib/rsvp/workbook";
 import { isSameOriginRequest } from "@/lib/security/origin-check";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
-import { checkBodyLength } from "@/lib/security/request-limits";
+import { formDataFromBytes, readBoundedBody } from "@/lib/security/request-limits";
 
 // Validates an uploaded .xlsx workbook in memory. The file is never stored and its contents are never logged.
 
@@ -27,12 +27,12 @@ export async function POST(request: NextRequest) {
       fail("UNSUPPORTED_MEDIA_TYPE", "Upload the workbook as a file in a form.", requestId),
       415,
     );
-  const limit = checkBodyLength(request.headers, MAX_UPLOAD_BYTES + 64 * 1024);
-  if (limit) return json(fail(limit.code, limit.message, requestId), limit.status);
+  const raw = await readBoundedBody(request, MAX_UPLOAD_BYTES + 64 * 1024);
+  if (!raw.ok) return json(fail(raw.code, raw.message, requestId), raw.status);
 
   let form: FormData;
   try {
-    form = await request.formData();
+    form = await formDataFromBytes(contentType, raw.bytes);
   } catch {
     return json(
       fail("BAD_UPLOAD", "The upload could not be read. Choose the file again.", requestId),

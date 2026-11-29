@@ -18,3 +18,15 @@ Phases are ordered by value and by what can proceed without approvals. Status is
 
 Principles: the pure engine in `lib/rsvp` stays framework-free and is the single source of business rules; every external effect (email, AI, database) sits behind an adapter with a
 labelled sandbox implementation; nothing is reported as delivered, persisted or verified unless it was.
+
+## Status after Phase 2 (local, uncommitted)
+
+| Item                                                                  | Status                                                                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Observability: health endpoint                                        | Done locally. Structured logging and error reporting still open                             |
+| Security review of evaluator routes, CSP, audit triage                | Done locally (CSP allows inline scripts; nonce policy open)                                 |
+| Accessibility tests (axe) and responsive checks on every console page | Done locally                                                                                |
+| Repository/service interface with in-memory adapter                   | Done locally; database adapter blocked (B-2)                                                |
+| Product redesign and information architecture                         | Done on browser-held data; multi-event and multi-user need persistence and the B-1 decision |
+| Performance timing at 500 to 5,000 guests                             | Open                                                                                        |
+| Release of Phase 2                                                    | Awaiting approval                                                                           |

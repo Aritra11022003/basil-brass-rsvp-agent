@@ -11,6 +11,16 @@
 - New stateless HTTP engine API (`/api/v1/engine/*`) so a script can drive the whole workflow over HTTP (the L7 evaluation approach), with tests.
 - Not started: persistence, real email, scheduler, authentication, redesign (blocked or dependent; see BLOCKERS.md).
 
+## 29 November 2026, Phase 2: console redesign and engineering (local, uncommitted)
+
+- Request-size enforcement reworked from "411 without Content-Length" to bounded streaming (413 from the application's own code at the limit; small chunked bodies accepted). Tests added for chunked, missing, understated and oversized bodies and malformed requests.
+- `docs/submission/LIVE-VERIFICATION.md` now records the exact `ee59a54` release evidence, separating application-level checks from platform-level observations.
+- New dark SaaS console under `/lab/*` (Overview, Events, Event workspace, Guests, RSVP Inbox, Live Activity with trace waterfall, Waitlist, Reports, Evaluations, Settings), built from reusable components. The old single-page evaluator was removed; all behaviour moved into the console and its tests were rewritten.
+- `lib/service`: `EventRepository` interface, in-memory, browser-storage and resilient adapters, and an `EventService` that records an activity trace for every operation. Prepared for a future persistent adapter; no database was touched.
+- CSP and security headers (`proxy.ts`), `GET /api/v1/health`, npm audit triage with test evidence, client-boundary check script, remaining API risks documented.
+- Evaluation workspace: eight built-in cases (all run the real engine and pass), custom cases, baselines, regression comparison, sandbox labelling.
+- Full results: `PHASE2-RESULTS.md`. Nothing committed or deployed.
+
 ## 29 November 2026, Production Readiness Phase 1 (local, uncommitted)
 
 - Security review of the evaluator routes: fixed a zip-bomb exposure and a body-size bypass; tested ReDoS, forged state, sender near-misses, replay, error leakage (SECURITY-REVIEW.md).

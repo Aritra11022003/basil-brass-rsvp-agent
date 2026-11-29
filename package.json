@@ -12,11 +12,12 @@
     "format:check": "prettier --check .",
     "test:unit": "vitest run tests/unit --passWithNoTests",
     "test:integration": "vitest run tests/integration --passWithNoTests",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test tests/e2e/smoke.spec.ts tests/e2e/root.spec.ts tests/e2e/lab.spec.ts tests/e2e/workspace.spec.ts",
     "eval": "vitest run tests/evaluation --passWithNoTests",
     "db:build": "node --no-warnings scripts/db/build-migrations.mjs",
     "db:check": "node --no-warnings scripts/db/build-migrations.mjs --check",
     "security:scan-bundle": "node scripts/security/scan-client-bundle.mjs",
+    "security:check-boundaries": "node scripts/security/check-client-boundaries.mjs",
     "test": "npm run test:unit && npm run test:integration",
     "db:validate-sql": "node --no-warnings scripts/db/validate-sql.mjs"
   },

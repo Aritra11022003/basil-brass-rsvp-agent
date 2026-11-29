@@ -1,5 +1,9 @@
 # Test results
 
+> **Retired tests.** `tests/e2e/dashboard.spec.ts` (28 tests of the retired M1 demo) is excluded from the active run since Phase 2; see `docs/production/RETIRED-TESTS.md`.
+>
+> **Later results.** The numbers in this file describe the earlier release `799c7fe`. Counts for later work are in `docs/production/PHASE1-RESULTS.md` (release `ee59a54`) and `docs/production/PHASE2-RESULTS.md` (local, unreleased).
+
 Every number below was copied from the output of the command run on the final working tree (28 November 2026). Passed, failed, skipped and todo
 tests are reported separately. **Skipped and todo tests are not passes.**
 
