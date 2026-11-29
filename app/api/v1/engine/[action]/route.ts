@@ -4,6 +4,7 @@ import { fail, newRequestId, ok } from "@/lib/errors/envelope";
 import { activateEvent, closeEvent, processReply, sendReminders } from "@/lib/rsvp/engine";
 import { fallbackResult } from "@/lib/rsvp/fallback";
 import { MAX_RUN_GUESTS, parseReplies, runScenario } from "@/lib/rsvp/run-scenario";
+import { runContract } from "@/lib/rsvp/run-contract";
 import { interpretMessage } from "@/lib/rsvp/gemini";
 import { MAX_UPLOAD_BYTES, parseWorkbookBuffer } from "@/lib/rsvp/workbook";
 import { parseEventState } from "@/lib/rsvp/state-validate";
@@ -25,6 +26,19 @@ const json = (body: unknown, status: number, headers?: Record<string, string>) =
 function offset(value: unknown): number {
   const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
   return Math.max(-30 * 86_400_000, Math.min(30 * 86_400_000, n));
+}
+
+// GET /api/v1/engine/run describes the scripted-run contract (read-only; no state, no rate-limit cost, nothing sent).
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ action: string }> },
+) {
+  const { action } = await params;
+  if (action !== "run")
+    return json(fail("METHOD_NOT_ALLOWED", "Use POST for this action.", newRequestId()), 405, {
+      allow: "POST",
+    });
+  return json(ok(runContract(new URL(request.url).origin)), 200);
 }
 
 export async function POST(

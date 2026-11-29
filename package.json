@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:unit": "vitest run tests/unit --passWithNoTests",
-    "test:assignment": "vitest run tests/evaluation/eval-brief-conformance.test.ts tests/evaluation/eval-demo-scenario.test.ts tests/evaluation/eval-event-flow.test.ts tests/evaluation/eval-workbook.test.ts tests/evaluation/adversarial tests/unit/run-scenario.test.ts",
+    "test:assignment": "vitest run tests/evaluation/eval-brief-conformance.test.ts tests/evaluation/eval-demo-scenario.test.ts tests/evaluation/eval-event-flow.test.ts tests/evaluation/eval-workbook.test.ts tests/evaluation/adversarial tests/unit/run-scenario.test.ts tests/unit/run-evaluator-contract.test.ts",
     "test:integration": "vitest run tests/integration --passWithNoTests",
     "test:e2e": "playwright test tests/e2e/smoke.spec.ts tests/e2e/root.spec.ts tests/e2e/lab.spec.ts tests/e2e/workspace.spec.ts tests/e2e/demo.spec.ts tests/e2e/adversarial.spec.ts",
     "eval": "vitest run tests/evaluation --passWithNoTests",

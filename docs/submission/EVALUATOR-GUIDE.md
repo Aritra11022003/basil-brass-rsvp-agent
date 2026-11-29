@@ -24,12 +24,162 @@ Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-r
 
 Everything the page does can be driven over HTTP. The server stores nothing: the caller carries the event state.
 
-**One call:** `POST /api/v1/engine/run` (multipart form): `file` (the .xlsx), `replies` (JSON array of `{"from": "<guest email>", "body": "<reply text>"}`, at most 500, processed in order), optional `close=true` (closes the event after the last reply), `event_index` (when the workbook lists several events) and `include_state=true` (adds the full final `state`; left out by default to keep the response small). The JSON answer contains `outcomes` (one per reply: ok, code, message) and, when closed, `report`, `final_email` (to, subject, body), `guests_csv` and `summary_csv`. Limits: at most 1000 guests per run (422 `TOO_MANY_GUESTS_FOR_RUN`; use the step-by-step endpoints for larger events) and 20 runs per client per minute (429). The run always uses the deterministic rule reader, sends no email and calls no external service, and nothing is stored: each call is independent. A bad workbook answers 422 with every problem under `error.details.issues` and `error.details.guests_contacted: 0`.
+### One call: `POST /api/v1/engine/run`
+
+Email is **simulated**: no real message is sent to anyone, and the server stores nothing. The same description is served as JSON by `GET https://basil-brass-rsvp-agent.vercel.app/api/v1/engine/run`.
+
+**Request:** HTTP `POST`, `Content-Type: multipart/form-data` (curl `-F` sets it with the boundary).
+
+| Field           | Type                        | Required  | Meaning                                                                                                                                                                  |
+| --------------- | --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file`          | file, `.xlsx`, at most 4 MB | yes       | The workbook: sheets `Guests` (`guest_id, name, email, vip`) and `Event` (`event_id, event_name, venue_capacity, host_email, reminder_gap_minutes, rsvp_window_minutes`) |
+| `replies`       | text: a JSON array          | no (`[]`) | Processed in the order given, at most 500. Each item: `{"from": "<guest email, as in the workbook>", "body": "<reply text>"}`                                            |
+| `close`         | text `true`                 | no        | Closes the event after the last reply: allocation is final, the host gets the Final headcount email, silent VIPs are escalated. Anything else leaves the event open      |
+| `event_index`   | integer                     | no (`0`)  | Which `Event` row to run when the workbook lists several (the official 500-guest workbook lists 500)                                                                     |
+| `include_state` | text `true`                 | no        | Adds the full final event state as `data.state` (large; off by default)                                                                                                  |
+
+**Limits:** 500 replies, 1000 guests, 4 MB workbook, 20 runs per client per minute (the 21st answers 429 with a `retry-after` header). The run always uses the built-in deterministic rule reader, so it never calls Gemini or any external service.
+
+**Success (HTTP 200):** every original field is unchanged; `summary`, `emails` and `email_mode` were added.
+
+```json
+{
+  "success": true,
+  "data": {
+    "outcomes": [
+      {
+        "index": 0,
+        "from": "asha@example.com",
+        "ok": true,
+        "code": "reply_processed",
+        "message": "Asha Rao confirmed (party of 1)."
+      },
+      {
+        "index": 2,
+        "from": "dev@example.com",
+        "ok": true,
+        "code": "reply_processed",
+        "message": "Dev Patel's reply was not clear enough (the guest was not sure). One clarification question was sent."
+      }
+    ],
+    "closed": true,
+    "report": {
+      "eventId": "EV-01",
+      "allocatedHeadcount": 2,
+      "remainingCapacity": 1,
+      "guests": ["…"],
+      "dietaryCounts": ["…"],
+      "finalEmail": { "…": "…" },
+      "…": "…"
+    },
+    "final_email": {
+      "to": "host@example.com",
+      "subject": "[EV-01] Final headcount",
+      "body": "G001 | ATTENDING | 1\nG002 | ATTENDING | 1\nG003 | NO_REPLY | 0\nG004 | DECLINED | 0\n\nTotal headcount (including plus-ones): 2\n\nDietary requirements:\nnut allergy: 1"
+    },
+    "guests_csv": "…",
+    "summary_csv": "…",
+    "summary": {
+      "event_id": "EV-01",
+      "event_name": "Welcome Dinner",
+      "venue_capacity": 3,
+      "allocated_headcount": 2,
+      "remaining_capacity": 1,
+      "guest_lines": [
+        { "guest_id": "G001", "status": "ATTENDING", "party_size": 1 },
+        { "guest_id": "G003", "status": "NO_REPLY", "party_size": 0 },
+        { "guest_id": "G004", "status": "DECLINED", "party_size": 0 }
+      ],
+      "dietary_counts": [{ "requirement": "allergy: nut", "count": 1 }],
+      "waitlisted": [],
+      "escalations": [{ "guest_id": "G003", "subject": "[EV-01] ESCALATION [G003]" }]
+    },
+    "emails": [
+      {
+        "index": 0,
+        "kind": "invitation",
+        "to": "asha@example.com",
+        "subject": "[EV-01] You are invited: Welcome Dinner",
+        "guest_id": "G001",
+        "event_id": "EV-01",
+        "simulated": true,
+        "delivered": false
+      },
+      {
+        "index": 5,
+        "kind": "escalation",
+        "to": "host@example.com",
+        "subject": "[EV-01] ESCALATION [G003]",
+        "guest_id": "G003",
+        "event_id": "EV-01",
+        "simulated": true,
+        "delivered": false
+      },
+      {
+        "index": 6,
+        "kind": "final_headcount",
+        "to": "host@example.com",
+        "subject": "[EV-01] Final headcount",
+        "guest_id": null,
+        "event_id": "EV-01",
+        "simulated": true,
+        "delivered": false
+      }
+    ],
+    "email_mode": "simulated",
+    "issues": []
+  }
+}
+```
+
+(The example is shortened with "…"; it comes from a 4-guest, capacity-3 run, and the guest/email lists are cut. Without `close=true`: `closed` is `false`, and `report`, `final_email`, both CSVs and `summary` are `null`, because no final allocation exists yet.)
+
+- **`summary`** is read from the engine's frozen report, never recomputed. `guest_lines` has one entry per guest, in the same order and with the same values as the lines of the Final headcount email (`status` is `ATTENDING`, `DECLINED`, `WAITLISTED` or `NO_REPLY`; `party_size` counts the guest plus plus-ones and is 0 unless attending). A guest still unclear after the one clarification is counted as not attending (`DECLINED`) at closure.
+- **`emails`** is the engine's own outbox for the run (simulated, never delivered), in creation order, without message bodies. `kind` is one of `invitation`, `reminder`, `clarification`, `waitlist`, `escalation`, `final_headcount`. Subjects all start with the event ID. Only guests and the host appear as recipients; the caterer is never contacted. A scripted run replays replies one second apart, so no reminder falls due; the reminder rounds are exercised with the step-by-step endpoints below.
+
+**Errors:** HTTP status plus a body of this shape (no stack traces or internal detail):
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "WORKBOOK_INVALID",
+    "message": "Row 2: host_email is missing.",
+    "details": {
+      "issues": [
+        {
+          "severity": "error",
+          "sheet": "Event",
+          "row": 2,
+          "column": "host_email",
+          "code": "missing_host_email",
+          "message": "Row 2: host_email is missing."
+        }
+      ],
+      "guests_contacted": 0
+    },
+    "request_id": "req_…"
+  }
+}
+```
+
+| Status | `error.code`                                                           | When                                                                                                                                                                 |
+| ------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `MISSING_FILE`, `INVALID_REPLIES`, `INVALID_EVENT_INDEX`, `BAD_UPLOAD` | No `file`; `replies` not a JSON array of `{from, body}` text pairs, or more than 500; index out of range                                                             |
+| 413    | (size limit)                                                           | The request body is larger than the limit                                                                                                                            |
+| 415    | `UNSUPPORTED_MEDIA_TYPE`, `WRONG_FILE`                                 | Not multipart; the file is not `.xlsx` or is over 4 MB                                                                                                               |
+| 422    | `WORKBOOK_INVALID`                                                     | Missing sheet, empty guest list, guest without email, event without host email and so on; `details.issues` lists every problem and `details.guests_contacted` is `0` |
+| 422    | `TOO_MANY_GUESTS_FOR_RUN`                                              | More than 1000 guests: use the step-by-step endpoints                                                                                                                |
+| 429    | `RATE_LIMITED`                                                         | More than 20 runs a minute from one client                                                                                                                           |
+
+A reply from an address not in the workbook is not an HTTP error: it appears in `outcomes` with `ok: false` and `code: unknown_guest`. A repeated identical reply has `code: duplicate_reply` and changes nothing.
+
+**Working example:**
 
 ```bash
 curl -s -X POST https://basil-brass-rsvp-agent.vercel.app/api/v1/engine/run \
   -F "file=@guests.xlsx" -F close=true \
-  -F 'replies=[{"from":"aarav.kulkarni@example.com","body":"Yes, bringing my wife, she is vegetarian"}]'
+  -F 'replies=[{"from":"asha@example.com","body":"Yes, bringing 2 guests. I have a nut allergy."}]'
 ```
 
 **Step by step:** `POST /api/v1/engine/activate` (multipart `file`) returns `data.state`; send that state back to `reply` (`{state, from, body}`), `reminders` and `close` (`{state}`, optional `clock_offset_ms`). Refused input answers 4xx with a plain message and a request id; the limits are 4 MB per workbook and 20 uploads or 120 requests a minute per client.

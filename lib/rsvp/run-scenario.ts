@@ -22,6 +22,45 @@ export interface RunReply {
   body: string;
 }
 
+/** One simulated outbound email, copied from the engine's own outbox (never reconstructed). Nothing is delivered. */
+export interface RunEmail {
+  index: number;
+  kind:
+    | "invitation"
+    | "reminder"
+    | "clarification"
+    | "waitlist"
+    | "escalation"
+    | "final_headcount"
+    | "acknowledgement";
+  to: string;
+  subject: string;
+  guest_id: string | null;
+  event_id: string;
+  simulated: true;
+  delivered: false;
+}
+
+/** The assignment's required information in a flat shape, read from the engine's frozen report (no second allocation is computed). */
+export interface RunSummary {
+  event_id: string;
+  event_name: string;
+  venue_capacity: number;
+  /** Total headcount including plus-ones: the same number as the Final headcount email. */
+  allocated_headcount: number;
+  remaining_capacity: number;
+  /** One entry per guest, in the same order and with the same values as the lines of the Final headcount email. */
+  guest_lines: Array<{
+    guest_id: string;
+    status: "ATTENDING" | "DECLINED" | "WAITLISTED" | "NO_REPLY";
+    party_size: number;
+  }>;
+  dietary_counts: Array<{ requirement: string; count: number }>;
+  waitlisted: Array<{ guest_id: string; party_size: number }>;
+  /** VIPs with no reply when the window closed: not counted, and the host was sent an ESCALATION email for each. */
+  escalations: Array<{ guest_id: string; subject: string }>;
+}
+
 export interface RunResult {
   /** Only present when requested (include_state=true): it is the largest part of the response. */
   state?: EventState;
@@ -31,6 +70,48 @@ export interface RunResult {
   final_email: { to: string; subject: string; body: string } | null;
   guests_csv: string | null;
   summary_csv: string | null;
+  /** Flat evaluator summary; null until the event is closed (there is no final allocation before that). */
+  summary: RunSummary | null;
+  /** Every simulated outbound email of the run, in the order the engine created them. */
+  emails: RunEmail[];
+  email_mode: "simulated";
+}
+
+export function buildRunEmails(state: EventState): RunEmail[] {
+  return state.messages
+    .filter((m) => m.direction === "outbound")
+    .map((m, index) => ({
+      index,
+      kind: (m.kind === "host_notification" ? "escalation" : m.kind) as RunEmail["kind"],
+      to: m.address,
+      subject: m.subject,
+      guest_id: m.guestId,
+      event_id: state.config.eventId,
+      simulated: true as const,
+      delivered: false as const,
+    }));
+}
+
+export function buildRunSummary(state: EventState): RunSummary | null {
+  const r = state.report;
+  if (!r) return null;
+  return {
+    event_id: r.eventId,
+    event_name: r.eventName,
+    venue_capacity: r.venueCapacity,
+    allocated_headcount: r.allocatedHeadcount,
+    remaining_capacity: r.remainingCapacity,
+    guest_lines: r.guests.map((g) => ({
+      guest_id: g.guestId,
+      status: g.headcountStatus,
+      party_size: g.headcountStatus === "ATTENDING" ? g.partySize : 0,
+    })),
+    dietary_counts: r.dietaryCounts.map((d) => ({ requirement: d.requirement, count: d.count })),
+    waitlisted: r.waitlistedParties.map((w) => ({ guest_id: w.guestId, party_size: w.partySize })),
+    escalations: state.messages
+      .filter((m) => m.direction === "outbound" && m.kind === "host_notification")
+      .map((m) => ({ guest_id: m.guestId ?? "", subject: m.subject })),
+  };
 }
 
 export function parseReplies(
@@ -100,6 +181,9 @@ export async function runScenario(args: {
     final_email: report?.finalEmail ?? null,
     guests_csv: report ? guestsCsv(report) : null,
     summary_csv: report ? summaryCsv(report) : null,
+    summary: buildRunSummary(state),
+    emails: buildRunEmails(state),
+    email_mode: "simulated",
   };
 }
 
