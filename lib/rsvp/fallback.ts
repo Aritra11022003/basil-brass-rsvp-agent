@@ -224,6 +224,18 @@ function findPlusOnes(text: string): PlusCandidate | null {
     )?.[1];
     if (n) push(toNumber(n), 0.92, h);
   }
+  // "bringing 2 guests", "I'll bring two friends", "taking 3 colleagues": a stated number of additional people, no "my/our".
+  for (const h of findAll(text, [
+    new RegExp(
+      `\\b(?:bring(?:ing)?|brought|taking|along with)\\s+${NUM}\\s+(?:more\\s+)?(?:guests?|friends?|people|others?|kids?|children|colleagues?|persons?)\\b`,
+      "i",
+    ),
+  ])) {
+    const n = new RegExp(NUM, "i").exec(
+      h.text.replace(/^(?:bring(?:ing)?|brought|taking|along with)\s+/i, ""),
+    )?.[1];
+    if (n) push(toNumber(n), 0.92, h);
+  }
   for (const h of findAll(text, [
     new RegExp(
       `\\bwith\\s+${NUM}\\s+(?:guests?|friends?|people|others?|kids?|children|colleagues?)\\b`,

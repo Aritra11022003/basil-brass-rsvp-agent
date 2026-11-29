@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fail, newRequestId } from "@/lib/errors/envelope";
-import { buildSampleWorkbook } from "@/lib/rsvp/workbook";
+import { buildDemoWorkbook, buildSampleWorkbook } from "@/lib/rsvp/workbook";
 import { clientKey, rateLimit } from "@/lib/security/rate-limit";
 
 // Generates a synthetic workbook in the official format (example.com addresses) so an evaluator can try the workflow
@@ -14,6 +14,17 @@ export async function GET(request: NextRequest) {
       { status: 429 },
     );
   const params = request.nextUrl.searchParams;
+  if (params.get("scenario") === "assignment-demo") {
+    const demo = await buildDemoWorkbook();
+    return new NextResponse(new Uint8Array(demo), {
+      status: 200,
+      headers: {
+        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": 'attachment; filename="basil-brass-assignment-demo-20-guests.xlsx"',
+        "cache-control": "no-store",
+      },
+    });
+  }
   const guests = Math.min(500, Math.max(1, Math.floor(Number(params.get("guests") ?? "10")) || 10));
   const capParam = Number(params.get("capacity"));
   const capacity =

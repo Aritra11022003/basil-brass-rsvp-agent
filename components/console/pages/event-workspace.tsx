@@ -253,8 +253,13 @@ export function EventWorkspace() {
           icon={Armchair}
           label="Venue capacity"
           value={cfg.venueCapacity}
-          sub={`${allocation.remainingCapacity} seats remaining`}
-          testId="remaining-seats"
+          testId="venue-capacity"
+          sub={
+            <>
+              <span data-testid="remaining-seats">{allocation.remainingCapacity}</span> seats
+              remaining
+            </>
+          }
         />
         <Kpi
           icon={UserCheck}

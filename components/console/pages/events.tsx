@@ -221,6 +221,15 @@ export function CreateEventPage() {
                     </a>
                   </span>
                 ))}
+                {" · "}
+                <a
+                  className="underline underline-offset-4"
+                  style={{ color: "var(--bb-accent)" }}
+                  href="/api/v1/workbook/sample?scenario=assignment-demo"
+                  download
+                >
+                  assignment demo (20 guests, 3 VIPs, capacity 14)
+                </a>
                 .
               </p>
               {error && (

@@ -5,6 +5,7 @@ import { CheckCheck, Inbox as InboxIcon, Mail, Send } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { messageKindLabel } from "@/lib/rsvp/engine";
 import { MAX_MESSAGE_LENGTH } from "@/lib/rsvp/interpretation";
+import { DEMO_EVENT, DEMO_REPLIES } from "@/lib/rsvp/demo-scenario";
 import type { Message } from "@/lib/rsvp/types";
 import type { ActivityRecord } from "@/lib/service/types";
 import { useStore } from "../store";
@@ -77,6 +78,8 @@ export function InboxPage() {
   }, [state, filter, q]);
 
   if (!ready || !state) return <NoEvent title="RSVP Inbox" />;
+  const isDemo =
+    state.config.eventId === DEMO_EVENT.eventId && state.config.eventName === DEMO_EVENT.eventName;
   const sender = composeGuest || state.guests[0]?.guest.guestId || "";
   const count = (f: MsgFilter) =>
     state.messages.filter(
@@ -89,6 +92,7 @@ export function InboxPage() {
 
   async function submit() {
     if (!state) return;
+    const sent = body;
     const useOther = sender === "__other__";
     const guest = useOther ? null : state.guests.find((g) => g.guest.guestId === sender)?.guest;
     const r = await reply({
@@ -97,7 +101,8 @@ export function InboxPage() {
       guestId: guest?.guestId,
     });
     setLast(r.activity);
-    if (r.outcome.ok) setBody("");
+    // Clear the box only if it still holds what was just sent (a new reply may already have been chosen).
+    if (r.outcome.ok) setBody((current) => (current === sent ? "" : current));
   }
 
   return (
@@ -217,6 +222,65 @@ export function InboxPage() {
               </div>
             )}
           </Panel>
+
+          {isDemo && !state.closed && (
+            <Panel
+              title="Demo script"
+              id="demo-script"
+              description="Synthetic replies for the assignment demonstration. Choose one, then send it. The engine decides what happens."
+              bodyClassName=""
+              actions={<Badge tone="accent">Synthetic</Badge>}
+            >
+              <ol className="divide-y">
+                {DEMO_REPLIES.map((r, i) => {
+                  const g = state.guests.find((x) => x.guest.guestId === r.guestId);
+                  const done = state.messages.some(
+                    (m) =>
+                      m.direction === "inbound" && m.guestId === r.guestId && m.body === r.text,
+                  );
+                  return (
+                    <li
+                      key={i}
+                      className="flex items-start justify-between gap-3 px-4 py-2.5 text-[13px]"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium">
+                          <span className="bb-faint bb-num mr-1.5">{i + 1}</span>
+                          {g?.guest.name} <span className="bb-faint bb-mono">{r.guestId}</span>
+                          {g?.guest.vip && (
+                            <span className="ml-2">
+                              <Badge tone="accent">VIP</Badge>
+                            </span>
+                          )}
+                        </p>
+                        <p className="bb-muted break-words">“{r.text}”</p>
+                        <p className="bb-faint text-xs">Shows: {r.shows}</p>
+                      </div>
+                      {done ? (
+                        <Badge tone="ok">Sent</Badge>
+                      ) : (
+                        <Btn
+                          size="sm"
+                          onClick={() => {
+                            setComposeGuest(r.guestId);
+                            setBody(r.text);
+                            bodyRef.current?.focus();
+                          }}
+                          aria-label={`Use reply ${i + 1} from ${g?.guest.name}`}
+                        >
+                          Use
+                        </Btn>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="bb-faint border-t px-4 py-2 text-xs">
+                Not in the script on purpose: G003 (a VIP who never replies), G008 (asked one
+                question, never answers), G016, G017, G019 and G020.
+              </p>
+            </Panel>
+          )}
 
           <Panel
             title="Needs attention"

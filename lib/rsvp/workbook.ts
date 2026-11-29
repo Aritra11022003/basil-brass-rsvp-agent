@@ -2,6 +2,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { WorkbookParseResult } from "./types";
 import { validateWorkbookTables, type RawTable, type RawRow } from "./workbook-validate";
+import { DEMO_EVENT, DEMO_GUESTS } from "./demo-scenario";
 import { safeUnzip } from "./zip-guard";
 
 // Reads an .xlsx workbook held in memory and validates it. Nothing is written to disk or logged.
@@ -192,6 +193,33 @@ export async function buildSampleWorkbook(options: SampleOptions): Promise<Buffe
     "rsvp_window_minutes",
   ]);
   e.addRow(["EV-DEMO", "Synthetic Demo Dinner", capacity, "host@example.com", 30, 120]);
+  const out = await wb.xlsx.writeBuffer();
+  return Buffer.from(out as ArrayBuffer);
+}
+
+/** The synthetic assignment demonstration workbook (see demo-scenario.ts): 20 guests, three VIPs, capacity 14, one Event row. Official format. */
+export async function buildDemoWorkbook(): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  const g = wb.addWorksheet("Guests");
+  g.addRow(["guest_id", "name", "email", "vip"]);
+  for (const x of DEMO_GUESTS) g.addRow([x.guestId, x.name, x.email, x.vip]);
+  const e = wb.addWorksheet("Event");
+  e.addRow([
+    "event_id",
+    "event_name",
+    "venue_capacity",
+    "host_email",
+    "reminder_gap_minutes",
+    "rsvp_window_minutes",
+  ]);
+  e.addRow([
+    DEMO_EVENT.eventId,
+    DEMO_EVENT.eventName,
+    DEMO_EVENT.venueCapacity,
+    DEMO_EVENT.hostEmail,
+    DEMO_EVENT.reminderGapMinutes,
+    DEMO_EVENT.rsvpWindowMinutes,
+  ]);
   const out = await wb.xlsx.writeBuffer();
   return Buffer.from(out as ArrayBuffer);
 }

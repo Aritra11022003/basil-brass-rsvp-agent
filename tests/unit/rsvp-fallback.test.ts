@@ -132,3 +132,21 @@ describe("deterministic fallback: opt-out", () => {
     expect(d.plusOnesAccepted).toBeNull();
   });
 });
+
+describe("plus-one phrasings without 'my' or 'our' (found while preparing the demonstration)", () => {
+  it.each([
+    ["Yes, bringing 2 guests.", 2],
+    ["Yes I'll bring two friends", 2],
+    ["coming, bringing three colleagues", 3],
+    ["Yes, and I'll bring a friend.", 1],
+  ])("%s -> %i additional people", (text, count) => {
+    const d = decide(interpretFallback(text));
+    expect(d.plusOnesAccepted).toBe(count);
+    expect(d.plusOneAmbiguous).toBe(false);
+  });
+  it("conflicting counts in one message are not guessed", () => {
+    const d = decide(interpretFallback("Yes, bringing 2 guests and my wife"));
+    expect(d.plusOnesAccepted).toBeNull();
+    expect(d.plusOneAmbiguous).toBe(true);
+  });
+});
