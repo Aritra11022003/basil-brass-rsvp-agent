@@ -13,7 +13,7 @@ Legend: [x] done and verified by a check that ran, [~] done but not verified aga
 - [x] Final report on screen and CSV; idempotent closure
 - [x] Exception handling for all listed cases; page usable after failures
 - [x] Public experience: no login, no API-key form, no real email, no preloaded-data dependency
-- [x] Evaluation harness (`npm run eval`, 241 tests)
+- [x] Evaluation harness (`npm run eval`, 252 tests)
 - [~] Demo persistence in the browser (documented as not Supabase)
 - [ ] Real email delivery (deliberately not built)
 - [ ] Supabase-backed persistence for the evaluator (not built; M2 layer never run)
@@ -22,7 +22,7 @@ Legend: [x] done and verified by a check that ran, [~] done but not verified aga
 
 ## Verification
 
-- [x] Format, lint, typecheck, build, unit (372 passed, 2 optional skipped), evaluation (241 passed), E2E (42 passed, 0 failed), SQL grammar (0 failures), db:check, bundle scan, secret scan
+- [x] Format, lint, typecheck, build, unit (378 passed, 2 optional skipped), evaluation (252 passed), E2E (43 passed, 0 failed), SQL grammar (0 failures), db:check, bundle scan, secret scan
 - [ ] Integration tests against a database: **0 passed, 33 skipped, 5 todo** (no database)
 - [ ] Live Gemini: not run (no key configured)
 

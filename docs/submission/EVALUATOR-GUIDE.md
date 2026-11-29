@@ -11,8 +11,8 @@ Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-r
    one (every guest is invited to it). With a single event row there is nothing to choose.
 2. **Activate the event.** One simulated invitation per guest is written to the communication history. Nothing is ever emailed.
 3. **Type any guest reply** in the simulated inbox (choose the guest, or a sender that is not on the list). The reply is interpreted, the
-   guest's status is updated by deterministic rules, and acknowledgements, clarification questions and host notifications appear in the history.
-4. **Simulate time.** Send due reminders, advance the clock by one reminder gap, or jump past the RSVP window to test late replies.
+   guest's status is updated by deterministic rules. Only the emails the assignment calls for are produced: invitations, reminders, the one clarification, waitlist notices, the host's ESCALATION and Final headcount emails. Every subject starts with the event id, for example `[EV-01]`. A declined or opted-out guest is never emailed again.
+4. **Simulate time.** Send due reminders (at most two per guest), advance the clock by one reminder gap, or jump past the RSVP window. **When the window passes, the event closes by itself** (in the browser, while the page is open): the host's `[EV-01] Final headcount` email is built and shown. You can also close early.
 5. **Close the event.** The final report shows event id and name, venue capacity, final allocated headcount, remaining capacity, waitlisted
    parties, dietary summary, every guest's status, party size, outcome and the reason, and the unresolved cases. Download it as CSV
    (guest-level and summary). Closing twice returns the same report.
@@ -38,7 +38,7 @@ If the `Event` sheet lists several events (the official 500-guest workbook lists
 - **Never invented:** an ambiguous reply ("we'll be there", "maybe bringing someone") keeps the party at the guest alone and triggers one
   clarification question. Low-confidence dietary items are kept as unverified notes, never as facts. A phone number is never read as a plus-one.
 - **Opt-out wins:** an opt-out in a message overrides everything else in it, releases any seat, and nothing is ever sent to that guest again.
-- **Clarification:** at most one per guest, ever. A VIP whose answer is unclear is escalated to the host (one simulated notification).
+- **Clarification:** at most one per guest, ever. If the reply is still unclear after that, the guest is **counted as not attending** (reported `DECLINED`). A VIP who never replies is not counted and the host gets a separate `[EV-01] ESCALATION [G004]` email when the window closes.
 
 ## Seat allocation (deterministic, the AI never decides seats)
 
@@ -46,6 +46,37 @@ Confirmed VIP parties first (in the order they confirmed), then other confirmed 
 plus-ones and is never split. If the whole party does not fit it is waitlisted, and later smaller parties are still considered. Declined and opted-out
 guests use no seats. Unanswered or unsure guests, VIPs included, are not confirmed attendees. The total never exceeds capacity. The plan is
 recomputed from the guest states, so a later decline or opt-out promotes the next party that fits. Every row carries its reason.
+
+## Final headcount email (as the assignment specifies)
+
+Subject `[EV-01] Final headcount`, to the host only, one line per guest in roster order, then the total and a count of each dietary requirement:
+
+```
+G001 | ATTENDING | 2
+G002 | DECLINED | 0
+G003 | WAITLISTED | 0
+G004 | NO_REPLY | 0
+
+Total headcount (including plus-ones): 2
+
+Dietary requirements:
+vegetarian: 1
+```
+
+`DECLINED` also covers opted-out guests and replies that stayed unclear after the one clarification. The email is simulated: it is shown and stored, never sent. The system never addresses the caterer.
+
+## HTTP API (stateless, for scripted use)
+
+A script can drive the whole workflow without the page. The server stores nothing; each call returns the full state and the caller sends it back.
+
+| Call                            | Body                                              | Returns                               |
+| ------------------------------- | ------------------------------------------------- | ------------------------------------- |
+| `POST /api/v1/engine/activate`  | multipart `file` (.xlsx), optional `event_index`  | `state`                               |
+| `POST /api/v1/engine/reply`     | JSON `state`, `from`, `body`, optional `guest_id` | `state`, `outcome`                    |
+| `POST /api/v1/engine/reminders` | JSON `state`, optional `clock_offset_ms`          | `state`, `sent`                       |
+| `POST /api/v1/engine/close`     | JSON `state`, optional `clock_offset_ms`          | `state`, `report` (with `finalEmail`) |
+
+Responses use the standard envelope `{success, data | error{code,message,details,request_id}}`. Replies are read by the deterministic reader unless a Gemini key is configured.
 
 ## Demo persistence, and what is not verified
 

@@ -246,7 +246,10 @@ function findPlusOnes(text: string): PlusCandidate | null {
   }
   // "3 of us", "two people" -> total
   for (const h of findAll(text, [
-    new RegExp(`\\b${NUM}\\s+(?:of us|people|persons|adults)\\b`, "i"),
+    new RegExp(
+      `\\b${NUM}\\s+(?:of us(?!\\s+(?:is|are|has|have|was|were|will|would|can|cannot|can['’]?t|needs?|eats?|does|doesn['’]?t|do|don['’]?t|likes?))|people|persons|adults)\\b`,
+      "i",
+    ),
     new RegExp(`\\bwe(?:['’]ll| will| are|['’]re)\\s+${NUM}\\b`, "i"),
   ])) {
     const n = new RegExp(NUM, "i").exec(h.text)?.[1];

@@ -35,6 +35,9 @@ const bad = (code: string, message: string): ActionOutcome => ({ ok: false, code
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+/** Every email the system sends starts its subject with the event id, for example [EV-01]. */
+const subj = (eventId: string, text: string) => `[${eventId}] ${text}`;
+
 function newGuestState(guest: GuestRecord, at: number): GuestState {
   return {
     guest,
@@ -52,6 +55,7 @@ function newGuestState(guest: GuestRecord, at: number): GuestState {
     escalated: false,
     escalationReason: null,
     lateReply: false,
+    waitlistNotice: "none",
     lastProvider: null,
   };
 }
@@ -95,7 +99,7 @@ export function activateEvent(
       kind: "invitation",
       guestId: g.guest.guestId,
       address: g.guest.email,
-      subject: `You are invited: ${config.eventName}`,
+      subject: subj(config.eventId, `You are invited: ${config.eventName}`),
       body:
         `Dear ${g.guest.name}, you are invited to ${config.eventName}. Please reply to this email to say whether you can attend, ` +
         `how many additional guests (if any) will join you, and any dietary requirements or allergies. ` +
@@ -194,9 +198,60 @@ function hostNotification(
     kind: "host_notification",
     guestId: g.guest.guestId,
     address: state.config.hostEmail,
-    subject: `Needs your attention: VIP ${g.guest.name}`,
-    body: `VIP guest ${g.guest.name} (${g.guest.guestId}) needs a decision: ${reason}.`,
+    subject: subj(state.config.eventId, `ESCALATION [${g.guest.guestId}]`),
+    body: `VIP ${g.guest.name} (${g.guest.guestId}) has not replied: ${reason}. The VIP is not counted in the headcount. This is the host's call.`,
   });
+}
+
+/**
+ * Tells every waitlisted guest, clearly and once, that they are on the waitlist, and tells a previously waitlisted guest when a seat
+ * opens. Never contacts declined or opted-out guests (they are never on the waitlist).
+ */
+function syncWaitlistNotices(state: EventState, at: number): EventState {
+  const alloc = allocate(state.guests, state.config.venueCapacity);
+  const byId = new Map(alloc.rows.map((r) => [r.guestId, r]));
+  let next = state;
+  state.guests.forEach((g, i) => {
+    const row = byId.get(g.guest.guestId);
+    const notice = g.waitlistNotice ?? "none";
+    if (!row || !canContact(g)) return;
+    if (row.outcome === "WAITLISTED" && notice !== "waitlisted") {
+      next = replaceGuest(next, i, {
+        ...next.guests[i],
+        waitlistNotice: "waitlisted",
+        lastContactAt: at,
+      });
+      next = withMessage(next, at, {
+        direction: "outbound",
+        kind: "waitlist",
+        guestId: g.guest.guestId,
+        address: g.guest.email,
+        subject: subj(
+          state.config.eventId,
+          `You are on the waitlist for ${state.config.eventName}`,
+        ),
+        body: `Dear ${g.guest.name}, ${state.config.eventName} is full, so your party of ${row.partySize} is on the waitlist. We will email you if enough seats open up for your whole party.`,
+      });
+    } else if (row.outcome === "ALLOCATED" && notice === "waitlisted") {
+      next = replaceGuest(next, i, {
+        ...next.guests[i],
+        waitlistNotice: "promoted",
+        lastContactAt: at,
+      });
+      next = withMessage(next, at, {
+        direction: "outbound",
+        kind: "waitlist",
+        guestId: g.guest.guestId,
+        address: g.guest.email,
+        subject: subj(
+          state.config.eventId,
+          `A seat is now available for ${state.config.eventName}`,
+        ),
+        body: `Dear ${g.guest.name}, good news: seats have opened up and your party of ${row.partySize} is now attending ${state.config.eventName}.`,
+      });
+    }
+  });
+  return next;
 }
 
 function clarificationText(state: EventState, d: ReplyDecision): string {
@@ -385,46 +440,23 @@ export async function processReply(
         kind: "clarification",
         guestId: g.guest.guestId,
         address: g.guest.email,
-        subject: `A quick question about ${state.config.eventName}`,
+        subject: subj(state.config.eventId, `A quick question about ${state.config.eventName}`),
         body: clarificationText(next, decision),
       });
       outcomeMessage = `${g.guest.name}'s reply was not clear enough (${decision.attendanceReasons.join("; ") || "plus-one count unclear"}). One clarification question was sent.`;
     } else {
       next = replaceGuest(next, index, updated);
-      outcomeMessage = `${g.guest.name}'s reply is still unclear and the single clarification was already used. It stays unresolved for the host.`;
-    }
-    if (updated.guest.vip && !updated.escalated) {
-      const reason = decision.attendanceReasons.join("; ") || "plus-one count unclear";
-      const escalated = { ...next.guests[index], escalated: true, escalationReason: reason };
-      next = replaceGuest(next, index, escalated);
-      next = hostNotification(next, at, escalated, reason);
-      outcomeMessage += " The VIP was escalated to the host.";
+      outcomeMessage = `${g.guest.name}'s reply is still unclear after the one clarification, so the guest is counted as not attending.`;
     }
   } else {
     next = replaceGuest(next, index, updated);
-    if (status === "CONFIRMED") {
-      const n = partySize(updated);
-      next = withMessage(next, at, {
-        direction: "outbound",
-        kind: "acknowledgement",
-        guestId: g.guest.guestId,
-        address: g.guest.email,
-        subject: `Thank you: ${state.config.eventName}`,
-        body: `Thank you, ${g.guest.name}. We have noted that you will attend${updated.plusOnes > 0 ? ` with ${updated.plusOnes} additional guest(s)` : ""} (party of ${n}). Seats are finalised when the event closes.`,
-      });
-      outcomeMessage = `${g.guest.name} confirmed (party of ${n}).`;
-    } else {
-      next = withMessage(next, at, {
-        direction: "outbound",
-        kind: "acknowledgement",
-        guestId: g.guest.guestId,
-        address: g.guest.email,
-        subject: `Thank you: ${state.config.eventName}`,
-        body: `Thank you for letting us know, ${g.guest.name}. We are sorry you cannot attend.`,
-      });
-      outcomeMessage = `${g.guest.name} declined.`;
-    }
+    // No acknowledgement email is sent: a declined guest is never emailed again, and the brief lists no other guest emails.
+    outcomeMessage =
+      status === "CONFIRMED"
+        ? `${g.guest.name} confirmed (party of ${partySize(updated)}).`
+        : `${g.guest.name} declined.`;
   }
+  next = syncWaitlistNotices(next, at);
   return { state: next, outcome: ok("reply_processed", outcomeMessage) };
 }
 
@@ -447,7 +479,7 @@ export function sendReminders(state: EventState, at: number): ProcessResult & { 
       kind: "reminder",
       guestId: g.guest.guestId,
       address: g.guest.email,
-      subject: `Reminder: ${state.config.eventName}`,
+      subject: subj(state.config.eventId, `Reminder: ${state.config.eventName}`),
       body: `Dear ${g.guest.name}, a friendly reminder to reply about ${state.config.eventName}. Please tell us whether you can attend.`,
     });
     sent += 1;
@@ -476,16 +508,27 @@ export function closeEvent(state: EventState, at: number): ProcessResult {
       ),
     };
   let next: EventState = { ...state, now: at };
+  // A VIP who has not replied by the time the window closes is the host's call: not counted, and the host is told in a separate email.
   next.guests.forEach((g, i) => {
     if (vipNeedsEscalation(g) && !g.escalated) {
-      const reason = "VIP has no clear RSVP at closure";
+      const reason = "no reply by the time the RSVP window closed";
       const e = { ...g, escalated: true, escalationReason: reason };
       next = replaceGuest(next, i, e);
       next = hostNotification(next, at, e, reason);
     }
   });
+  next = syncWaitlistNotices(next, at);
   const allocation = allocate(next.guests, next.config.venueCapacity);
   const report = buildReport(next, allocation, at);
+  // Exactly one Final headcount email to the host. The system never contacts the caterer.
+  next = withMessage(next, at, {
+    direction: "outbound",
+    kind: "final_headcount",
+    guestId: null,
+    address: report.finalEmail.to,
+    subject: report.finalEmail.subject,
+    body: report.finalEmail.body,
+  });
   next = { ...next, closed: true, closedAt: at, report };
   return {
     state: next,
@@ -502,7 +545,9 @@ export function messageKindLabel(kind: MessageKind): string {
     reminder: "Reminder",
     clarification: "Clarification",
     acknowledgement: "Acknowledgement",
-    host_notification: "Host notification",
+    host_notification: "Host escalation",
+    waitlist: "Waitlist notice",
+    final_headcount: "Final headcount",
     reply: "Reply",
     rejected_reply: "Rejected reply",
   }[kind];

@@ -5,12 +5,12 @@ tests are reported separately. **Skipped and todo tests are not passes.**
 
 | Check                                                | Command                    | Passed  | Failed | Skipped                                                            | Todo  |
 | ---------------------------------------------------- | -------------------------- | ------- | ------ | ------------------------------------------------------------------ | ----- |
-| Unit tests                                           | `npm run test:unit`        | **372** | 0      | 2 (optional official-workbook tests, need `OFFICIAL_WORKBOOK_DIR`) | 0     |
-| Evaluation suite                                     | `npm run eval`             | **241** | 0      | 0                                                                  | 0     |
+| Unit tests                                           | `npm run test:unit`        | **378** | 0      | 2 (optional official-workbook tests, need `OFFICIAL_WORKBOOK_DIR`) | 0     |
+| Evaluation suite                                     | `npm run eval`             | **252** | 0      | 0                                                                  | 0     |
 | End-to-end (Chromium, production build, no database) | `npm run test:e2e`         | **42**  | 0      | 0                                                                  | 0     |
 | Integration tests (need a database)                  | `npm run test:integration` | **0**   | 0      | **33**                                                             | **5** |
 
-The 42 end-to-end tests are: 32 interface tests (`dashboard.spec.ts` 31 plus `smoke.spec.ts` 1), 6 evaluator-journey tests (`lab.spec.ts`) and 4 root and
+The 43 end-to-end tests are: 32 interface tests (`dashboard.spec.ts` 31 plus `smoke.spec.ts` 1), 7 evaluator-journey tests (`lab.spec.ts`) and 4 root and
 routing tests (`root.spec.ts`). The 2 skipped unit tests were run separately with `OFFICIAL_WORKBOOK_DIR=/Users/<user>/Downloads` and passed (the 1-guest and
 500-guest official template workbooks parse; the 500-guest file offers 500 events). The integration tests exit 0 because nothing failed, not because anything was tested.
 
@@ -27,6 +27,14 @@ routing tests (`root.spec.ts`). The 2 skipped unit tests were run separately wit
 | Frozen M0/M1 integrity                        | `git diff b57151c` over all M0/M1 paths                                                       | Only the two authorised exceptions differ: `next.config.ts` (2 insertions, 1 deletion) and `tests/e2e/smoke.spec.ts` (3 insertions, 3 deletions). See ADR 0004                                                              |
 | Root redirect and direct `/lab`               | `smoke.spec.ts`, `root.spec.ts`                                                               | Pass: `/` returns 200 and ends at `/lab` with no login, key form or preloaded data; `/lab` loads directly; `/dashboard`, `/events`, `/guests`, `/dashboard/timeline` still load; evaluator header link reaches `/dashboard` |
 | Real-browser run, official 500-guest workbook | Playwright script, local server                                                               | Upload, event choice (500 events), activate, 5 typed replies, close: final headcount 3 of 250, no application console errors                                                                                                |
+
+## Conformance with the original assignment (added 29 November)
+
+After reading the written assignment, the engine was brought in line with it and checked sentence by sentence in `tests/evaluation/eval-brief-conformance.test.ts` (11 tests): every subject starts with the
+event id; only guests and the host are ever addressed; a declined or opted-out guest receives nothing after the invitation; reminders after the gap and at most two; one clarification then counted as not
+attending; waitlist notices once and a promotion notice; only a never-replying VIP is escalated, as `ESCALATION [G004]`; exactly one `Final headcount` email with the required line format, total and dietary counts; closing twice sends nothing more.
+These were written by the same author as the fix, from the assignment text, so they are weaker evidence of independence than the earlier corpus. Three older tests that encoded my own earlier assumptions (an unclear VIP is escalated; a
+CSV header) were corrected to the real assignment, and the new tests exposed one parsing flaw ("one of us is vegetarian" was read as a party size), which was fixed. The stateless HTTP engine API has its own 5 tests (`tests/unit/engine-api.test.ts`).
 
 ## What the evaluation suite checks
 

@@ -87,10 +87,14 @@ export function allocate(guests: GuestState[], capacity: number): AllocationResu
           CONDITIONAL: "attendance depends on a condition",
           UNCLEAR: "the reply was unclear or contradictory",
         };
+        const ambiguous =
+          g.status === "MAYBE" || g.status === "CONDITIONAL" || g.status === "UNCLEAR";
         rows.set(g.guest.guestId, {
           ...base,
           outcome: "UNRESOLVED",
-          reason: `Unresolved: ${why[g.status] ?? g.status.toLowerCase()}; not a confirmed attendee, uses no seats${vip ? "; VIP escalated to the host" : ""}`,
+          reason: ambiguous
+            ? `Counted as not attending: ${why[g.status]}, and the one clarification question${g.clarificationsSent > 0 ? " did not settle it" : " was not answered"}; uses no seats`
+            : `Unresolved: ${why[g.status] ?? g.status.toLowerCase()}; not a confirmed attendee, uses no seats${vip ? "; VIP escalated to the host" : ""}`,
         });
       }
     }

@@ -248,6 +248,26 @@ export function LabApp() {
       .catch(() => setServiceInfo(null));
   }, []);
 
+  // The brief: the host gets the Final headcount email when the RSVP window closes, without anyone pressing a button.
+  useEffect(() => {
+    if (!state || state.closed) return;
+    const check = () => {
+      const at = Date.now() + clockOffsetMs;
+      if (at >= state.windowEndsAt) {
+        const r = closeEvent(state, at);
+        setState(r.state);
+        setOutcome({
+          ok: true,
+          code: "auto_closed",
+          message: `The RSVP window closed, so the event was closed automatically and the Final headcount email was prepared for the host (simulated, not sent). ${r.outcome.message}`,
+        });
+      }
+    };
+    queueMicrotask(check);
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, [state, clockOffsetMs]);
+
   useEffect(() => {
     let failed = false;
     try {
@@ -382,7 +402,8 @@ export function LabApp() {
     setOutcome({
       ok: true,
       code: "time_advanced",
-      message: "Simulated clock moved to just after the RSVP window. Replies from now on are late.",
+      message:
+        "Simulated clock moved to just after the RSVP window. The window closes now, which closes the event.",
     });
   }
 
@@ -803,7 +824,7 @@ export function LabApp() {
                     Advance clock {state.config.reminderGapMinutes} min (one reminder gap)
                   </Button>
                   <Button variant="outline" onClick={jumpToWindowEnd}>
-                    Jump past the RSVP window
+                    Jump past the RSVP window (closes the event)
                   </Button>
                 </div>
                 <p className="text-muted-foreground text-xs">
@@ -814,7 +835,7 @@ export function LabApp() {
                 <div className="flex flex-wrap items-center gap-2">
                   {!confirmClose ? (
                     <Button onClick={() => setConfirmClose(true)}>
-                      Close event and build final report
+                      Close early and build the final report
                     </Button>
                   ) : (
                     <>
@@ -889,6 +910,34 @@ export function LabApp() {
                       {report.waitlistedParties.map((w) => (
                         <li key={w.guestId}>
                           {w.name} ({w.guestId}), party of {w.partySize}: {w.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-medium">
+                    Final headcount email to the host (simulated, not sent)
+                  </h3>
+                  <p className="text-muted-foreground text-xs">
+                    To {report.finalEmail.to}, subject: {report.finalEmail.subject}
+                  </p>
+                  <pre
+                    data-testid="final-email"
+                    className="bg-muted/40 mt-1 max-h-72 overflow-auto rounded-lg border p-3 text-xs whitespace-pre-wrap"
+                  >
+                    {report.finalEmail.body}
+                  </pre>
+                </div>
+                <div>
+                  <h3 className="font-medium">Dietary requirements counted in the headcount</h3>
+                  {report.dietaryCounts.length === 0 ? (
+                    <p className="text-muted-foreground">None stated.</p>
+                  ) : (
+                    <ul className="list-disc pl-5">
+                      {report.dietaryCounts.map((d) => (
+                        <li key={d.requirement}>
+                          {d.requirement}: {d.count}
                         </li>
                       ))}
                     </ul>
@@ -1106,6 +1155,7 @@ export function LabApp() {
                       </span>
                     )}
                   </div>
+                  <p className="mt-1 text-sm font-medium">{m.subject}</p>
                   <p className="mt-1 break-words whitespace-pre-wrap">{m.body}</p>
                   {m.note && <p className="mt-1 text-xs text-amber-800">{m.note}</p>}
                 </li>

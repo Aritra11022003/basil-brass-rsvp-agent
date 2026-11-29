@@ -34,7 +34,7 @@ foundation. Everything the documents call verified was checked by a command that
 | M7 email                     | **Simulated only**, no sender exists                                                                                     |
 | M8 scheduler and demo mode   | Simulated clock and reminders; no background scheduler                                                                   |
 | M9 capacity and closure      | Implemented and tested, idempotent closure                                                                               |
-| M10 evaluation harness       | `npm run eval`: 241 tests                                                                                                |
+| M10 evaluation harness       | `npm run eval`: 252 tests                                                                                                |
 | M11 release                  | Published to GitHub and deployed to Vercel; live-tested (`LIVE-VERIFICATION.md`)                                         |
 
 ## Where it lives

@@ -13,10 +13,11 @@ Listed so a reviewer does not have to discover them.
 - **The rule reader is heuristic and English-only.** Its confidences are fixed heuristic values, not calibrated probabilities. It fails safe (unclear,
   one clarification) rather than guessing, but real examiner phrasing it does not recognise will be treated as unclear. The independent evaluation
   corpus was written without reading the implementation, but its failures were then used to fix the reader, so the pass rate on it is not an unbiased accuracy estimate.
-- **Assumptions where the brief was silent:** at most 2 reminders per guest; a reply after the RSVP window is recorded and flagged but does not change
-  the RSVP; an identical repeated reply is ignored; a later clear reply replaces the earlier status and moves the guest to the end of the
-  confirmation order; a later, smaller party may take seats a larger party could not (the larger one is waitlisted); parties whose plus-one count is
-  unclear are seated as the guest alone and flagged for the host; a blank vip value counts as not VIP with a warning; duplicate emails are warnings.
+- **Assumptions where the brief was silent:** a reply after the RSVP window is recorded and flagged but does not change the RSVP; an identical repeated reply is ignored; a later clear reply replaces the earlier status and moves the guest to the
+  end of the confirmation order; a later, smaller party may take seats a larger party could not (the larger one is waitlisted); a party whose plus-one count stays unclear is seated as the guest alone and flagged for the host; a blank vip value counts as
+  not VIP with a warning; duplicate emails are warnings; opted-out guests and replies still unclear after the one clarification are reported `DECLINED` in the Final headcount email (the brief's four values are ATTENDING, DECLINED, WAITLISTED, NO_REPLY);
+  the data in the Final headcount email counts dietary requirements only for guests who are in the headcount.
+- **The window closes by itself only while the page is open.** There is no server scheduler, so with no browser tab open nothing closes and no host email is produced. The stateless HTTP API closes an event when its `close` action is called.
 - **Guests carry no event id**, so when an Event sheet lists several events (the official 500-guest workbook lists 500) the operator chooses one and all
   guests are invited to it.
 - Upload limit about 4 MB and 5,000 guests. The upload route and the rate limiter are per server instance, with no distributed abuse protection.

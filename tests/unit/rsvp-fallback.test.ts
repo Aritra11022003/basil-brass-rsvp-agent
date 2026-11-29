@@ -80,6 +80,13 @@ describe("deterministic fallback: plus-ones never invented", () => {
     },
   );
 
+  it('does not read "one of us is vegetarian" as a party size', () => {
+    const { d, i } = read("Yes, party of 3, one of us is vegetarian and I am allergic to peanuts");
+    expect(d.plusOnesAccepted).toBe(2);
+    expect(i.dietary.map((x) => x.requirement).sort()).toEqual(["allergy: peanuts", "vegetarian"]);
+    expect(read("Yes, there will be 3 of us").d.plusOnesAccepted).toBe(2);
+  });
+
   it("never reads a phone number as a plus-one count", () => {
     const { i } = read("Yes I will come, reach me on +91 98765 43210");
     expect(i.plusOnes.count).toBeNull();

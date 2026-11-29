@@ -1,0 +1,56 @@
+# Project baseline (29 November 2026)
+
+Sources read for this baseline: the original assignment `MESA_T2_Mid-term_Build_BasilBrassEvents.pdf` (2 pages, the authoritative specification), the course lectures L4,
+L6, L7 (Evals), L8 (Prototype to Production), the two template workbooks, the repository at commit `8865026`, and its documentation. The earlier governing prompt
+(milestones, constraints) was given in conversation and is summarised in `README.md` ("Hard constraints") and `docs/milestones.md`.
+
+Status vocabulary: **Implemented and tested offline**, **Partially implemented**, **Simulated**, **Unverified** (code exists, never run against the real thing), **Missing**.
+
+## What the original assignment actually requires
+
+One Excel workbook per event (Guests: id, name, email, vip; Event: one row with id, name, capacity, host email, reminder gap, RSVP window). Every guest is emailed once at the
+start. Non-repliers get a reminder after the gap, at most two. A declined guest, or anyone who asks to be left alone, is never emailed again. Unclear replies (including "maybe") get
+one clarifying email, and if still unclear the guest counts as not attending. Plus-ones take seats; capacity is a hard limit. VIPs first, then reply order; whoever does not fit is told they are on the
+waitlist. A VIP who has not replied when the window closes is not counted and the host is told straight away. The system talks only to guests and the host, never the caterer. When the
+window closes (within two hours of upload) the host gets one email `Final headcount` with lines `G001 | ATTENDING | 2`, a total including plus-ones, and a count of each dietary requirement; a
+non-replying VIP gets a separate `ESCALATION [G004]` email; every subject starts with the event id (`[EV-01]`). A bad file (missing sheet, empty guest list, guest with no email, event with no host
+email) is explained clearly and nothing goes to guests.
+
+## Discrepancies found between the assignment and the build, and their state
+
+| #   | Assignment says                                                               | Build did (commit 8865026)                                       | State now                                                                                             |
+| --- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | Every subject starts with the event id                                        | Subjects had no event id                                         | **Fixed** (engine + tests)                                                                            |
+| 2   | A declined guest is never emailed again                                       | Sent a "sorry you cannot attend" acknowledgement                 | **Fixed**: no acknowledgements at all                                                                 |
+| 3   | Everyone who does not fit is told clearly they are on the waitlist            | No waitlist email                                                | **Fixed**: one notice when waitlisted, one when a seat opens                                          |
+| 4   | Still unclear after the one clarification means counted as not attending      | Left as "unresolved"                                             | **Fixed**: reported as DECLINED (counted as not attending)                                            |
+| 5   | Unanswered VIP is escalated at window close with `ESCALATION [G004]`          | Escalated immediately on an unclear VIP reply, different subject | **Fixed**: only a VIP who never replied, once, at close                                               |
+| 6   | Host gets one `Final headcount` email at window close in an exact line format | A report on screen and a CSV, no email in the specified format   | **Fixed**: email built at closure, shown on screen, stored once                                       |
+| 7   | Count of each dietary requirement in that email                               | Per-guest dietary list only                                      | **Fixed**: counts among guests in the headcount                                                       |
+| 8   | The window closing triggers the final report                                  | Closure was manual                                               | **Fixed in the browser UI**: closes automatically when the window passes (no server scheduler exists) |
+| 9   | Event sheet has one row                                                       | The official 500-guest workbook lists 500 events                 | Operator chooses one event (documented assumption)                                                    |
+| 10  | Bad file: host told clearly, nothing sent to guests                           | Operator told on screen, nothing sent                            | Implemented; not an email to the host                                                                 |
+
+Earlier statements in the submission documents that conflict with the table above (for example "acknowledgements are sent", "a VIP with an unclear answer is escalated") were written before the assignment text was read and are corrected in the same commit.
+
+## Current capabilities
+
+| Capability                                                                                                                                                                    | Status                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workbook upload and validation (any guest count to 5,000, all error cases, multi-event choice)                                                                                | Implemented and tested offline; verified live on the deployed site                                                                                                                                |
+| Event engine: activation, simulated invitations, reminders (max 2), one clarification, opt-out, VIP-first indivisible allocation, waitlist notices, closure, final email, CSV | Implemented and tested offline; verified live (before this change set; re-verification pending, see PROGRESS)                                                                                     |
+| Reply interpretation                                                                                                                                                          | Deterministic rule reader implemented and tested (English only, heuristic); Gemini adapter implemented, **unverified** (no key)                                                                   |
+| Stateless HTTP engine API (`/api/v1/engine/*`) for scripted evaluation                                                                                                        | Implemented and tested offline                                                                                                                                                                    |
+| Email delivery                                                                                                                                                                | **Simulated only.** Nothing is ever sent. The "outbox" is a list in the browser state                                                                                                             |
+| Persistence                                                                                                                                                                   | **Browser storage only** (demo persistence). No server-side persistence for the workflow                                                                                                          |
+| Authentication, workspaces, roles                                                                                                                                             | **Missing.** The original governing constraint is "no login, signup or password, ever" (see BLOCKERS B-1)                                                                                         |
+| Supabase schema (M2)                                                                                                                                                          | Reviewed and grammar-checked offline; **never applied or run**; not used by the workflow; designed for a different (capability-token workspace) model than the assignment's single-event workflow |
+| Scheduler                                                                                                                                                                     | **Missing** (time is advanced manually; the browser closes the event when its clock passes the window)                                                                                            |
+| Monitoring, structured logs, health checks                                                                                                                                    | Request ids in API envelopes only; **no logging, no error reporting, no health endpoint**                                                                                                         |
+| Accessibility testing                                                                                                                                                         | Not performed beyond label/role-based E2E selectors                                                                                                                                               |
+| Performance and load testing                                                                                                                                                  | Not performed                                                                                                                                                                                     |
+| Deployment                                                                                                                                                                    | Vercel production, auto-deploys from the default branch; no environment variables set                                                                                                             |
+
+## Test counts at this baseline (this commit set)
+
+Unit 378 passed, 2 skipped; evaluation 252 passed; E2E 43 passed; integration 0 passed, 33 skipped, 5 todo (no database). Numbers are reconciled in `docs/submission/TEST-RESULTS.md`.

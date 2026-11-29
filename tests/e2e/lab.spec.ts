@@ -96,7 +96,7 @@ test.describe("evaluator journey", () => {
     await expect(page.getByRole("heading", { name: /Simulated inbox/ })).toBeVisible();
 
     // Close: party of 2 (G0001) allocated; headcount 2 of 4.
-    await page.getByRole("button", { name: /Close event/ }).click();
+    await page.getByRole("button", { name: /Close early/ }).click();
     await page.getByRole("button", { name: /Confirm: close the event now/ }).click();
     await expect(page.getByTestId("final-headcount")).toHaveText("2");
     await expect(page.getByRole("heading", { name: "Final event report" })).toBeVisible();
@@ -124,7 +124,7 @@ test.describe("evaluator journey", () => {
     await openFresh(page);
     await activate(page, 5, 3);
     await reply(page, /G0001/, "yes");
-    await page.getByRole("button", { name: /Close event/ }).click();
+    await page.getByRole("button", { name: /Close early/ }).click();
     await page.getByRole("button", { name: /Confirm: close the event now/ }).click();
     await expect(page.getByTestId("final-headcount")).toHaveText("1");
     await page.reload();
@@ -137,11 +137,45 @@ test.describe("evaluator journey", () => {
     await reply(page, /G0001/, "Yes, party of 3");
     await reply(page, /G0002/, "Yes, +1");
     await reply(page, /G0003/, "yes");
-    await page.getByRole("button", { name: /Close event/ }).click();
+    await page.getByRole("button", { name: /Close early/ }).click();
     await page.getByRole("button", { name: /Confirm: close the event now/ }).click();
     // G0001 party of 3 fills the venue; G0002 (party of 2) waitlisted, G0003 (party of 1) waitlisted: no seats left.
     await expect(page.getByTestId("final-headcount")).toHaveText("3");
     await expect(page.getByText(/Waitlisted parties \(2\)/)).toBeVisible();
+  });
+});
+
+test.describe("the brief: window close sends the Final headcount email", () => {
+  test("passing the RSVP window closes the event by itself and shows the host email in the required format", async ({
+    page,
+  }) => {
+    await openFresh(page);
+    await activate(page, 5, 3);
+    await reply(page, /G0001/, "Yes, bringing my wife, she is vegetarian.");
+    await reply(page, /G0002/, "Sorry, I can't make it.");
+    await page.getByRole("button", { name: /Jump past the RSVP window/ }).click();
+    await expect(page.getByRole("heading", { name: "Final event report" })).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: /closed automatically/ }),
+    ).toBeVisible();
+    const email = page.getByTestId("final-email");
+    await expect(email).toContainText("G0001 | ATTENDING | 2");
+    await expect(email).toContainText("G0002 | DECLINED | 0");
+    await expect(email).toContainText("G0003 | NO_REPLY | 0");
+    await expect(email).toContainText("Total headcount (including plus-ones): 2");
+    await expect(email).toContainText("vegetarian: 1");
+    await expect(
+      page.getByText("To host@example.com, subject: [EV-DEMO] Final headcount"),
+    ).toBeVisible();
+    // declined guest G0002 got only the invitation
+    await page
+      .locator("#history-guest")
+      .selectOption(
+        (await page
+          .locator("#history-guest option", { hasText: /G0002/ })
+          .getAttribute("value")) as string,
+      );
+    await expect(page.getByText(/Outbound \(simulated\)/)).toHaveCount(1);
   });
 });
 

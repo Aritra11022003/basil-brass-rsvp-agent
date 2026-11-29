@@ -478,20 +478,26 @@ describe("clarification, escalation, opt-out silence", () => {
     expect(currentAllocation(st).allocatedHeadcount).toBe(0);
   });
 
-  it("VIP with unclear answer is escalated to host exactly once", async () => {
-    const gs = mkGuests(2, (i) => i === 0);
+  // Corrected against the original brief: only a VIP who has NOT replied by window close is escalated (a separate ESCALATION email).
+  // A VIP who replied unclearly gets the one clarification and is then counted as not attending, like anyone else.
+  it("VIP with unclear answer is not escalated; an unanswered VIP is escalated exactly once at close", async () => {
+    const gs = mkGuests(3, (i) => i < 2);
     let st = activateEvent(cfg(10), gs, T0, "eval");
     st = (await reply(st, gs[0], "hmm let me think about it", 5)).state;
     st = (await reply(st, gs[0], "still not sure", 10)).state;
     st = (await reply(st, gs[0], "maybe", 15)).state;
-    const host = st.messages.filter((m) => m.kind === "host_notification" && m.guestId === "G1");
-    expect(host).toHaveLength(1);
-    expect(host[0].address).toBe("host@example.org");
-    // non-VIP unclear: no host escalation
-    st = (await reply(st, gs[1], "hmm let me think about it", 20)).state;
+    expect(st.messages.filter((m) => m.kind === "host_notification")).toHaveLength(0);
     expect(
-      st.messages.filter((m) => m.kind === "host_notification" && m.guestId === "G2"),
-    ).toHaveLength(0);
+      st.messages.filter((m) => m.kind === "clarification" && m.guestId === "G1"),
+    ).toHaveLength(1);
+    st = closeEvent(st, T0 + 60 * MIN).state;
+    const host = st.messages.filter((m) => m.kind === "host_notification");
+    expect(host).toHaveLength(1);
+    expect(host[0].guestId).toBe("G2");
+    expect(host[0].address).toBe("host@example.org");
+    expect(
+      closeEvent(st, T0 + 90 * MIN).state.messages.filter((m) => m.kind === "host_notification"),
+    ).toHaveLength(1);
   });
 });
 

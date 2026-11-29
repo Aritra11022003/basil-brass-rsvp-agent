@@ -53,15 +53,13 @@ export function isWindowOpen(at: number, windowEndsAt: number): boolean {
   return at <= windowEndsAt;
 }
 
-/** Statuses in which a VIP has not given the host a usable answer. */
+/**
+ * The brief: if a VIP has not replied by the time the window closes, that is the host's call, the VIP is not counted, and the
+ * host is told in a separate ESCALATION email. A VIP who replied unclearly gets the one clarification and is then counted as
+ * not attending, like any other guest, so only a VIP with no reply at all is escalated.
+ */
 export function vipNeedsEscalation(g: Pick<GuestState, "guest" | "status">): boolean {
-  return (
-    g.guest.vip &&
-    (g.status === "INVITED" ||
-      g.status === "MAYBE" ||
-      g.status === "CONDITIONAL" ||
-      g.status === "UNCLEAR")
-  );
+  return g.guest.vip && g.status === "INVITED";
 }
 
 /** RSVP state transition for a reply decision. Opt-out wins over everything. */

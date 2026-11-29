@@ -3,6 +3,7 @@
 import { isUnresolved } from "./rules";
 import type {
   AllocationOutcome,
+  HeadcountStatus,
   AllocationResult,
   EventState,
   FinalReport,
@@ -11,6 +12,39 @@ import type {
 
 const dietaryText = (g: GuestState) =>
   g.dietary.map((d) => `${d.requirement} [${d.kind}]`).join("; ");
+
+/**
+ * The status used on one line of the host's Final headcount email (the brief's four values).
+ * Allocated -> ATTENDING. Waitlisted -> WAITLISTED. No reply at all (including a late reply that could not be applied) -> NO_REPLY.
+ * Declined, opted out, and unclear after the one clarification (counted as not attending) -> DECLINED.
+ */
+export function headcountStatus(g: GuestState, outcome: AllocationOutcome): HeadcountStatus {
+  if (outcome === "ALLOCATED") return "ATTENDING";
+  if (outcome === "WAITLISTED") return "WAITLISTED";
+  if (g.status === "INVITED" || g.status === "NOT_INVITED") return "NO_REPLY";
+  return "DECLINED";
+}
+
+/** The single email sent to the host when the RSVP window closes. One line per guest, then the total and each dietary requirement. */
+export function buildFinalEmail(
+  eventId: string,
+  hostEmail: string,
+  lines: Array<{ guestId: string; status: HeadcountStatus; seats: number }>,
+  total: number,
+  dietaryCounts: Array<{ requirement: string; count: number }>,
+): { to: string; subject: string; body: string } {
+  const body = [
+    ...lines.map((l) => `${l.guestId} | ${l.status} | ${l.seats}`),
+    "",
+    `Total headcount (including plus-ones): ${total}`,
+    "",
+    "Dietary requirements:",
+    ...(dietaryCounts.length === 0
+      ? ["none stated"]
+      : dietaryCounts.map((d) => `${d.requirement}: ${d.count}`)),
+  ].join("\n");
+  return { to: hostEmail, subject: `[${eventId}] Final headcount`, body };
+}
 
 export function buildReport(
   state: EventState,
@@ -74,8 +108,27 @@ export function buildReport(
       reason: row.reason,
       dietary: dietaryText(g),
       unresolved: isUnres && (isUnresolved(g.status) || g.lateReply || g.plusOneUnresolved),
+      headcountStatus: headcountStatus(g, row.outcome),
     };
   });
+  const dietaryCountMap = new Map<string, number>();
+  for (const d of dietarySummary)
+    if (d.allocated)
+      dietaryCountMap.set(d.requirement, (dietaryCountMap.get(d.requirement) ?? 0) + 1);
+  const dietaryCounts = [...dietaryCountMap.entries()]
+    .map(([requirement, count]) => ({ requirement, count }))
+    .sort((x, y) => y.count - x.count || x.requirement.localeCompare(y.requirement));
+  const finalEmail = buildFinalEmail(
+    state.config.eventId,
+    state.config.hostEmail,
+    guests.map((g) => ({
+      guestId: g.guestId,
+      status: g.headcountStatus,
+      seats: g.headcountStatus === "ATTENDING" ? g.partySize : 0,
+    })),
+    allocation.allocatedHeadcount,
+    dietaryCounts,
+  );
   return {
     eventId: state.config.eventId,
     eventName: state.config.eventName,
@@ -87,6 +140,8 @@ export function buildReport(
     waitlistedParties: waitlisted,
     dietarySummary,
     guests,
+    dietaryCounts,
+    finalEmail,
     unresolved,
     counts,
   };
@@ -115,6 +170,7 @@ export function guestsCsv(report: FinalReport): string {
     "final_status",
     "party_size",
     "plus_ones",
+    "headcount_status",
     "allocation_outcome",
     "reason",
     "dietary",
@@ -134,6 +190,7 @@ export function guestsCsv(report: FinalReport): string {
         g.status,
         g.partySize,
         g.plusOnes,
+        g.headcountStatus,
         g.outcome,
         g.reason,
         g.dietary,

@@ -147,15 +147,22 @@ describe("reply processing", () => {
     expect(s.report?.unresolved.some((u) => /after the RSVP window/.test(u.reason))).toBe(true);
   });
 
-  it("escalates an unclear VIP to the host exactly once", async () => {
-    let s = activateEvent(config(), guests(2, [1]), T0, "t");
-    s = (await say(s, 1, "maybe")).state;
+  it("escalates only a VIP who never replied, once, at closure (an unclear VIP is counted as not attending)", async () => {
+    let s = activateEvent(config(), guests(3, [1, 2]), T0, "t");
+    s = (await say(s, 1, "maybe")).state; // VIP replies unclearly: one clarification, no escalation
     s = (await say(s, 1, "I might")).state;
+    expect(s.messages.filter((m) => m.kind === "host_notification")).toHaveLength(0);
+    s = closeEvent(s, T0 + 5 * MIN).state; // VIP G2 never replied
     const notes = s.messages.filter((m) => m.kind === "host_notification");
     expect(notes).toHaveLength(1);
-    expect(notes[0].address).toBe("host@example.com");
-    s = closeEvent(s, T0 + 5 * MIN).state;
-    expect(s.messages.filter((m) => m.kind === "host_notification")).toHaveLength(1);
+    expect(notes[0]).toMatchObject({
+      address: "host@example.com",
+      guestId: "G2",
+      subject: "[EV-T] ESCALATION [G2]",
+    });
+    expect(
+      closeEvent(s, T0 + 9 * MIN).state.messages.filter((m) => m.kind === "host_notification"),
+    ).toHaveLength(1);
   });
 
   it("does not invent a party size for an ambiguous plus-one", async () => {
@@ -300,7 +307,7 @@ describe("closure and report", () => {
     const lines = guestsCsv(report).trim().split("\r\n");
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe(
-      "event_id,event_name,venue_capacity,guest_id,name,email,vip,final_status,party_size,plus_ones,allocation_outcome,reason,dietary,unresolved",
+      "event_id,event_name,venue_capacity,guest_id,name,email,vip,final_status,party_size,plus_ones,headcount_status,allocation_outcome,reason,dietary,unresolved",
     );
     expect(summaryCsv(report)).toContain("final_allocated_headcount,1");
   });

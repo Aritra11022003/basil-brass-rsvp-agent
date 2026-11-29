@@ -122,6 +122,8 @@ export interface GuestState {
   escalated: boolean;
   escalationReason: string | null;
   lateReply: boolean;
+  /** Waitlist notice state, so a guest is told once when waitlisted and once when promoted. Undefined in older saved events means "none". */
+  waitlistNotice?: "none" | "waitlisted" | "promoted";
   /** Provider that produced the latest interpretation, for transparency. */
   lastProvider: InterpretationProvider | null;
 }
@@ -132,6 +134,8 @@ export type MessageKind =
   | "clarification"
   | "acknowledgement"
   | "host_notification"
+  | "waitlist"
+  | "final_headcount"
   | "reply"
   | "rejected_reply";
 
@@ -176,6 +180,8 @@ export interface UnresolvedCase {
   reason: string;
 }
 
+export type HeadcountStatus = "ATTENDING" | "DECLINED" | "WAITLISTED" | "NO_REPLY";
+
 export interface FinalReport {
   eventId: string;
   eventName: string;
@@ -205,7 +211,13 @@ export interface FinalReport {
     reason: string;
     dietary: string;
     unresolved: boolean;
+    /** The one-line status used in the host's Final headcount email: ATTENDING, DECLINED, WAITLISTED or NO_REPLY. */
+    headcountStatus: HeadcountStatus;
   }>;
+  /** Count of each dietary requirement among the guests counted in the headcount. */
+  dietaryCounts: Array<{ requirement: string; count: number }>;
+  /** The single host email sent when the window closes. */
+  finalEmail: { to: string; subject: string; body: string };
   unresolved: UnresolvedCase[];
   counts: Record<AllocationOutcome, number>;
 }
