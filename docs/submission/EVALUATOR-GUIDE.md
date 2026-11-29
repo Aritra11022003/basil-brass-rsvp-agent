@@ -1,8 +1,8 @@
 # Evaluator guide: the working RSVP workflow
 
-Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-rsvp-agent.vercel.app/ ; locally `http://localhost:3000/`). No login, no API-key form, no preloaded data. The earlier interface demo (frozen M1, synthetic and read-only) remains at `/dashboard` and is linked from the evaluator header; it has no link back to `/lab`.
+Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-rsvp-agent.vercel.app/ ; locally `http://localhost:3000/`). No login, no API-key form, no preloaded data. The earlier interface demo routes (`/dashboard`, `/events`, `/guests`) now redirect to the Overview.
 
-> **Interface update (Phase 2, local, not yet released).** The single-page evaluator described below is now a console with a left navigation. The behaviour is the same; the steps live on these pages: **Create event** under Events (upload, validate, choose event, activate), **RSVP Inbox** (type replies, needs-attention queue, messages), **Event** workspace (reminders, clock, close, deadline), **Live Activity** (a trace of every operation), **Guests**, **Waitlist**, **Reports** (final report, host email, CSV) and **Settings** (reset, health). Wording of buttons and labels is unchanged. The deployed release `ee59a54` still has the single-page layout.
+> **Layout.** The application is a console with a left navigation. The steps live on these pages: **Create event** under Events (upload, validate, choose event, activate), **RSVP Inbox** (type replies, needs-attention queue, messages and a **Demo script** panel for the synthetic demonstration), the **Event** workspace (reminders, clock, close, deadline), **Live Activity** (a trace of every operation), **Guests**, **Waitlist**, **Reports** (final report, host email, CSV) and **Settings** (reset, health).
 
 ## What it does
 
@@ -19,6 +19,22 @@ Entry point: **`/`**, which redirects to **`/lab`** (live: https://basil-brass-r
    parties, dietary summary, every guest's status, party size, outcome and the reason, and the unresolved cases. Download it as CSV
    (guest-level and summary). Closing twice returns the same report.
 6. **Reset** clears the event so another workbook can be uploaded.
+
+## Scripted testing (no browser needed)
+
+Everything the page does can be driven over HTTP. The server stores nothing: the caller carries the event state.
+
+**One call:** `POST /api/v1/engine/run` (multipart form): `file` (the .xlsx), `replies` (JSON array of `{"from": "<guest email>", "body": "<reply text>"}`, at most 500, processed in order), optional `close=true` (closes the event after the last reply), `event_index` (when the workbook lists several events) and `include_state=true` (adds the full final `state`; left out by default to keep the response small). The JSON answer contains `outcomes` (one per reply: ok, code, message) and, when closed, `report`, `final_email` (to, subject, body), `guests_csv` and `summary_csv`. Limits: at most 1000 guests per run (422 `TOO_MANY_GUESTS_FOR_RUN`; use the step-by-step endpoints for larger events) and 20 runs per client per minute (429). The run always uses the deterministic rule reader, sends no email and calls no external service, and nothing is stored: each call is independent. A bad workbook answers 422 with every problem under `error.details.issues` and `error.details.guests_contacted: 0`.
+
+```bash
+curl -s -X POST https://basil-brass-rsvp-agent.vercel.app/api/v1/engine/run \
+  -F "file=@guests.xlsx" -F close=true \
+  -F 'replies=[{"from":"aarav.kulkarni@example.com","body":"Yes, bringing my wife, she is vegetarian"}]'
+```
+
+**Step by step:** `POST /api/v1/engine/activate` (multipart `file`) returns `data.state`; send that state back to `reply` (`{state, from, body}`), `reminders` and `close` (`{state}`, optional `clock_offset_ms`). Refused input answers 4xx with a plain message and a request id; the limits are 4 MB per workbook and 20 uploads or 120 requests a minute per client.
+
+**Same engine, same result:** the console and these endpoints call the same rules; `tests/evaluation/eval-demo-scenario.test.ts`, `tests/e2e/demo.spec.ts` and `tests/unit/run-scenario.test.ts` check the same scenario through the engine, the page and the API.
 
 ## Workbook validation
 

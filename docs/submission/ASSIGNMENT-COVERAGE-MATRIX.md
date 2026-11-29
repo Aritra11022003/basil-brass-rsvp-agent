@@ -2,6 +2,8 @@
 
 Source of truth: `MESA_T2_Mid-term_Build_BasilBrassEvents.pdf` (the 2-page brief). It states requirements; it does not publish a rubric. The known rubric covers 80% of marks and its text is not in this repository; the other 20% is unspecified and **nothing is assumed about it** (see `INSTRUCTOR-CLARIFICATION.md`).
 
+Test-by-test proof with expected and observed results: `ASSIGNMENT-EVIDENCE-MATRIX.md`.
+
 Evidence column: automated tests that exercise the real engine (`tests/evaluation/eval-brief-conformance.test.ts`, `eval-event-flow.test.ts`, `eval-interpretation.test.ts`, `eval-workbook.test.ts`, and the new `eval-demo-scenario.test.ts` and `tests/e2e/demo.spec.ts`), plus live checks recorded in `LIVE-VERIFICATION.md`. A passing test is evidence, not proof; the "Risk" column says where judgement or an assumption is involved.
 
 Status: **Met** (implemented and tested), **Met with an assumption**, **Partial**, **Not met**.

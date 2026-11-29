@@ -25,6 +25,12 @@ export function headcountStatus(g: GuestState, outcome: AllocationOutcome): Head
   return "DECLINED";
 }
 
+/** "allergy: nut" reads better in the host's email as "nut allergy". The stored requirement and the counts are unchanged. */
+function dietaryLabel(requirement: string): string {
+  const m = /^allergy:\s*(.+)$/i.exec(requirement);
+  return m ? `${m[1]} allergy` : requirement;
+}
+
 /** The single email sent to the host when the RSVP window closes. One line per guest, then the total and each dietary requirement. */
 export function buildFinalEmail(
   eventId: string,
@@ -41,7 +47,7 @@ export function buildFinalEmail(
     "Dietary requirements:",
     ...(dietaryCounts.length === 0
       ? ["none stated"]
-      : dietaryCounts.map((d) => `${d.requirement}: ${d.count}`)),
+      : dietaryCounts.map((d) => `${dietaryLabel(d.requirement)}: ${d.count}`)),
   ].join("\n");
   return { to: hostEmail, subject: `[${eventId}] Final headcount`, body };
 }

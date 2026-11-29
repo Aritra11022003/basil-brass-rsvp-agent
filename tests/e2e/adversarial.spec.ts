@@ -94,6 +94,10 @@ test("an invalid workbook is explained, and nothing can be activated", async ({ 
   await openFresh(page);
   await upload(page, await book({ skip: "Event" }));
   await expect(page.getByRole("alert").filter({ hasText: /event/i }).first()).toBeVisible();
+  await expect(page.getByTestId("nothing-sent")).toContainText(
+    /No invitation or email was sent to any guest/,
+  );
+  expect(await page.locator("main").innerText()).not.toMatch(/row \d+: row \d+/i); // no duplicated "Row N:" prefix
   await expect(page.getByRole("button", { name: /Activate event/ })).toHaveCount(0);
   await upload(page, await book({ guests: [["G001", "No Email", "", "No"]] }));
   await expect(page.getByRole("alert").filter({ hasText: /email/i }).first()).toBeVisible();

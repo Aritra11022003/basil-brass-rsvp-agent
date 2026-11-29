@@ -4,11 +4,11 @@ Deadline: 29 November 2026, 11:59 PM IST.
 
 ## Links to submit
 
-| Item                      | Value                                                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Production URL            | https://basil-brass-rsvp-agent.vercel.app                                                                                   |
-| GitHub repository         | https://github.com/Aritra11022003/basil-brass-rsvp-agent (public, branch `milestone/m2-p0-environment`, the default branch) |
-| Currently deployed commit | `3138d9f` (Phase 2 release plus live evidence docs)                                                                         |
+| Item              | Value                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Production URL    | https://basil-brass-rsvp-agent.vercel.app                                                                                   |
+| GitHub repository | https://github.com/Aritra11022003/basil-brass-rsvp-agent (public, branch `milestone/m2-p0-environment`, the default branch) |
+| Deployed commit   | the commit shown by `/api/v1/health` (`commit` field); release `0c05439` at the time of the last verification               |
 
 ## What is in the repository for the examiner
 

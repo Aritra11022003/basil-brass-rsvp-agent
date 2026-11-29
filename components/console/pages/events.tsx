@@ -42,7 +42,7 @@ export function IssueList({ issues }: { issues: WorkbookIssue[] }) {
               <li key={n}>
                 <span className="font-medium">{i.sheet}</span>
                 {i.row ? ` row ${i.row}` : ""}
-                {i.column ? ` (${i.column})` : ""}: {i.message}
+                {i.column ? ` (${i.column})` : ""}: {i.message.replace(/^Row \d+:\s*/, "")}
               </li>
             ))}
             {errors.length > 50 && <li>…and {errors.length - 50} more.</li>}
@@ -237,6 +237,10 @@ export function CreateEventPage() {
                   <Callout tone="fail" role="alert">
                     {error.message}
                   </Callout>
+                  <p className="bb-muted text-[13px]" data-testid="nothing-sent">
+                    No invitation or email was sent to any guest. Nothing is sent until the workbook
+                    is valid: fix the problems listed here and upload it again.
+                  </p>
                   <IssueList issues={error.issues.filter((i) => i.message !== error.message)} />
                 </div>
               )}

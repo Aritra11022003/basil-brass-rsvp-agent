@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/config/env";
 import { fail, newRequestId, ok } from "@/lib/errors/envelope";
 import { activateEvent, closeEvent, processReply, sendReminders } from "@/lib/rsvp/engine";
+import { fallbackResult } from "@/lib/rsvp/fallback";
+import { MAX_RUN_GUESTS, parseReplies, runScenario } from "@/lib/rsvp/run-scenario";
 import { interpretMessage } from "@/lib/rsvp/gemini";
 import { MAX_UPLOAD_BYTES, parseWorkbookBuffer } from "@/lib/rsvp/workbook";
 import { parseEventState } from "@/lib/rsvp/state-validate";
@@ -35,6 +37,15 @@ export async function POST(
     return json(fail("RATE_LIMITED", "Too many requests. Please wait a moment.", requestId), 429, {
       "retry-after": "30",
     });
+  // A scripted run does a whole event's work in one request, so it has its own, stricter limit on top of the general one.
+  if (action === "run" && !rateLimit(`engine-run:${clientKey(request.headers)}`, 20, 60_000))
+    return json(
+      fail("RATE_LIMITED", "Too many scripted runs. Please wait a moment.", requestId),
+      429,
+      {
+        "retry-after": "30",
+      },
+    );
   const raw = await readBoundedBody(request, MAX_JSON_BYTES + 64 * 1024);
   if (!raw.ok) return json(fail(raw.code, raw.message, requestId), raw.status);
 
@@ -68,6 +79,7 @@ export async function POST(
         return json(
           fail("WORKBOOK_INVALID", first?.message ?? "The workbook is not valid.", requestId, {
             issues: parsed.issues,
+            guests_contacted: 0,
           }),
           422,
         );
@@ -92,6 +104,77 @@ export async function POST(
         ok({ state, events_available: parsed.events.length, issues: parsed.issues }),
         200,
       );
+    }
+
+    if (action === "run") {
+      // One call for scripted testing: workbook + replies (+ close) in, the whole result out. Same engine and reader as the console.
+      if (
+        !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("multipart/form-data")
+      )
+        return json(
+          fail(
+            "UNSUPPORTED_MEDIA_TYPE",
+            "Send multipart/form-data with a file and a replies field.",
+            requestId,
+          ),
+          415,
+        );
+      let form: FormData;
+      try {
+        form = await formDataFromBytes(request.headers.get("content-type") ?? "", raw.bytes);
+      } catch {
+        return json(fail("BAD_UPLOAD", "The upload could not be read.", requestId), 400);
+      }
+      const file = form.get("file");
+      if (!(file instanceof File))
+        return json(fail("MISSING_FILE", "No workbook file was uploaded.", requestId), 400);
+      if (!/\.xlsx$/i.test(file.name) || file.size > MAX_UPLOAD_BYTES)
+        return json(fail("WRONG_FILE", "Upload an .xlsx workbook under 4 MB.", requestId), 415);
+      const parsedReplies = parseReplies(form.get("replies") ?? "[]");
+      if (!parsedReplies.ok)
+        return json(fail("INVALID_REPLIES", parsedReplies.error, requestId), 400);
+      const parsed = await parseWorkbookBuffer(new Uint8Array(await file.arrayBuffer()));
+      if (!parsed.ok || parsed.events.length === 0) {
+        const first = parsed.issues.find((i) => i.severity === "error");
+        return json(
+          fail("WORKBOOK_INVALID", first?.message ?? "The workbook is not valid.", requestId, {
+            issues: parsed.issues,
+            guests_contacted: 0,
+          }),
+          422,
+        );
+      }
+      const idx = Number(form.get("event_index") ?? 0);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= parsed.events.length)
+        return json(
+          fail(
+            "INVALID_EVENT_INDEX",
+            `event_index must be between 0 and ${parsed.events.length - 1}.`,
+            requestId,
+          ),
+          400,
+        );
+      if (parsed.guests.length > MAX_RUN_GUESTS)
+        return json(
+          fail(
+            "TOO_MANY_GUESTS_FOR_RUN",
+            `A scripted run supports up to ${MAX_RUN_GUESTS} guests (this workbook has ${parsed.guests.length}). Use the step-by-step endpoints (activate, reply, close) for larger events.`,
+            requestId,
+          ),
+          422,
+        );
+      const result = await runScenario({
+        config: parsed.events[idx],
+        guests: parsed.guests,
+        source: `Scripted run: ${file.name.slice(0, 100)}`,
+        replies: parsedReplies.replies,
+        close: String(form.get("close") ?? "") === "true",
+        includeState: String(form.get("include_state") ?? "") === "true",
+        // Always the deterministic reader: no key is read and no external service is contacted, however many replies are sent.
+        interpret: async (m) =>
+          fallbackResult(m, "Scripted run: the deterministic rule reader is always used."),
+      });
+      return json(ok({ ...result, issues: parsed.issues }), 200);
     }
 
     if (action !== "reply" && action !== "reminders" && action !== "close")

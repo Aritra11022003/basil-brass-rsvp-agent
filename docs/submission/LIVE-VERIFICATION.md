@@ -1,3 +1,15 @@
+# Release `0c05439` (adversarial hardening): live evidence
+
+Deployed by the Vercel Git integration from `milestone/m2-p0-environment` (commit status `success`). `GET /api/v1/health` returned `"commit":"0c05439"`, `status: ok`, `email: simulated`, `database: not_used`; no environment variables are set.
+
+- **The 11 fixed phrasings and a control, against the live engine API: 12 of 12 passed** (a quoted invitation plus "Yes" is confirmed with no opt-out and no invented dietary need; quoted invitation plus "STOP" is an opt-out; "No problem, I'll be there" and "No worries, count me in" are confirmed; "I do not wish to receive further communication" is an opt-out; "Yes, my partner and I will attend" is a party of 2; "bringing eleven guests" is flagged unresolved and asked once; "bringing 2 guests, no wait, just 1" is not counted as 2; "no plus-one" is seated alone with no flag; "Likely yes" is asked once; "Wish I could, but I can't" is a decline; "Yes, bringing 2 guests." is 2 plus-ones).
+- **Assignment demo through the live interface** (`tests/e2e/demo.spec.ts` against the production URL): passed, headcount 14 of 14, VIPs seated first, G006 and G014 waitlisted, dietary counts, one `ESCALATION [G003]`, closure, report lines, CSV download.
+- **Browser adversarial scenarios against production: 6 of 6 passed.** Route, no-login, legacy-redirect and smoke tests: 7 of 7. Application-level API checks: 24 of 24.
+- During the demo run the browser contacted only the site's own host; 0 console errors; 0 failed requests.
+- Not tested live: real email delivery (not built), live Gemini (no key), any database.
+
+---
+
 # Release `4cd1b61` (Phase 2): live evidence
 
 Pushed to `milestone/m2-p0-environment` on 29 November 2026 and built by the Vercel Git integration (commit status `success`; deployment link ending `3mqjfYDtdX9q1qUr5iqnrmEwyfPp`). `GET /api/v1/health` on the production URL returned `"commit":"4cd1b61"`, `status: ok`, `database: not_used`, `email: simulated`. No environment variables are set.

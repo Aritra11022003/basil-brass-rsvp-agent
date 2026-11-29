@@ -63,7 +63,7 @@ Listed so a reviewer does not have to discover them.
   deployment, and only after pooler compatibility tests pass.
 - No deployment was made, no screenshots were generated for M2 (there is no new interface), and no external integration was exercised.
 
-## Added in Phase 2 (local, not yet released)
+## Added in Phase 2 (released)
 
 - The console holds **one event at a time in this browser**. "Events in this browser: 1" is literal. There is no multi-event workspace, no accounts and no server storage.
 - The Live Activity trace timings are measured in the browser and are mostly sub-millisecond; bar widths are scaled for readability and the page says so.

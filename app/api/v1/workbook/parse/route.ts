@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
     return json(
       fail("WORKBOOK_INVALID", first?.message ?? "The workbook is not valid.", requestId, {
         issues: result.issues,
+        guests_contacted: 0,
       }),
       422,
     );

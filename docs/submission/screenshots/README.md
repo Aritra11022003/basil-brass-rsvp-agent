@@ -1,5 +1,7 @@
 # Screenshot evidence
 
+> **Historical.** `01` to `08` show the retired M1 interface demo (its routes now redirect to the Overview) and `10` to `14` show the retired single-page evaluator. They are kept as milestone evidence only. Current screenshots: `final-demo/`, `production-check/`, `production-final-demo/`.
+
 All images here are genuine captures of the production build (`npm run build && npm start`) taken with Playwright's Chromium on the final
 working tree, with no editing. They show a **demo interface on synthetic data**. They do not show a database, email, RSVP processing or any
 unimplemented capability.

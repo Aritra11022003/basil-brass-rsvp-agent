@@ -2,15 +2,15 @@
 
 Non-video criteria: link opens 10, case tests 20, output as expected 15, exceptions as expected 15, GitHub repository 10, Vercel deployment 10 (80 in all). **80 of 80 is not guaranteed and I do not claim it**: the instructor's own tests and the undisclosed 20% of the rubric are unknown, and email is simulated.
 
-## Evidence summary (local release candidate, not yet deployed)
+## Evidence summary (release `0c05439`, deployed)
 
-| Evidence                                        | Result                                                                                                                                                  |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Adversarial scenarios through the real pipeline | 297 executed, 297 passed (after 16 defects were fixed; 30 failed on the first run)                                                                      |
-| Browser adversarial scenarios                   | 6 of 6 passed (console errors, failed requests, accessibility and overflow checked)                                                                     |
-| Existing suites                                 | unit 501 passed (2 skipped), ZIP 25, official workbooks 15, evaluation 561 including the 297, active E2E 43, build, bundle checks, SQL checks: all pass |
-| Retired                                         | 28 tests of the retired M1 demo, not run and not counted                                                                                                |
-| Deployed site today (`9fdb2df`)                 | health ok, routes and no-login verified, assignment demo verified end to end (earlier this session); lacks the 16 reader fixes until released           |
+| Evidence                                        | Result                                                                                                                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adversarial scenarios through the real pipeline | 297 executed, 297 passed (after 16 defects were fixed; 30 failed on the first run)                                                                                      |
+| Browser adversarial scenarios                   | 6 of 6 passed (console errors, failed requests, accessibility and overflow checked)                                                                                     |
+| Existing suites                                 | unit 501 passed (2 skipped), ZIP 25, official workbooks 15, evaluation 561 including the 297, active E2E 43, build, bundle checks, SQL checks: all pass                 |
+| Retired                                         | 28 tests of the retired M1 demo, not run and not counted                                                                                                                |
+| Deployed site                                   | `0c05439`: health ok, routes and no-login verified, 12 of 12 fixed phrasings, assignment demo end to end, 24 API checks, 13 browser checks (see `LIVE-VERIFICATION.md`) |
 
 ## Honest estimates per criterion
 
