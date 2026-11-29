@@ -1,3 +1,19 @@
+# Release `4cd1b61` (Phase 2): live evidence
+
+Pushed to `milestone/m2-p0-environment` on 29 November 2026 and built by the Vercel Git integration (commit status `success`; deployment link ending `3mqjfYDtdX9q1qUr5iqnrmEwyfPp`). `GET /api/v1/health` on the production URL returned `"commit":"4cd1b61"`, `status: ok`, `database: not_used`, `email: simulated`. No environment variables are set.
+
+**Routes (HTTP, production):** `/` 307 to `/lab`; `/lab` 200; `/lab/overview` 307 to `/lab`; `/dashboard`, `/dashboard/timeline`, `/dashboard/does-not-exist`, `/events`, `/guests` each 307 to `/lab`; `/lab/events`, `/lab/events/new`, `/lab/event`, `/lab/guests`, `/lab/inbox`, `/lab/activity`, `/lab/waitlist`, `/lab/reports`, `/lab/evaluations`, `/lab/settings` 200; `/lab/evaluator` and `/evaluator` 404. The response carries the Content-Security-Policy, `X-Content-Type-Options` and `X-Frame-Options`.
+
+**Application-level API checks, 24 of 24 passed:** valid parse and engine flow; a chunked body with no `Content-Length` is read under a bound (the application answers 400 for invalid state, not 411); corrupt archive reported as `corrupt_workbook`; a declared-1.5 GB bomb and, new in this release, a 204 KB archive that understates its size (declares 1 KB, holds 200 MB) both refused as `unsafe_archive` (422) by the parse and engine routes; forged state, invalid senders, replay, idempotent closure, late reply, unknown action and malformed JSON all handled as before. Platform-level: bodies over about 4.5 MB are rejected by Vercel itself with 413 before the application runs.
+
+**Browser checks against production, 13 of 13 passed** (route, no-login, legacy-redirect, navigation, phone drawer, empty-state, health, CSP and axe-core scans of every page in the empty state), plus a full scripted workflow on production with synthetic data (import, activate, six replies, rejected stranger reply, evaluations, forced closure, report, settings, phone and tablet layouts) with 0 browser console errors. Screenshots: `docs/production/screenshots/production/`.
+
+Retired, not reported as passed: the 28 tests of `tests/e2e/dashboard.spec.ts` (see `docs/production/RETIRED-TESTS.md`).
+
+Not tested live: real email, live Gemini, any database, authentication (none exist).
+
+---
+
 # Release `ee59a54` (Production Readiness Phase 1): live evidence
 
 Pushed to `milestone/m2-p0-environment` on 29 November 2026; the Vercel Git integration built it automatically (Vercel commit status for `ee59a54`: `success`, deployment link ending
