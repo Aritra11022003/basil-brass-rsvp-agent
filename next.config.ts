@@ -6,9 +6,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
-    // Authorised exception to the M0 freeze: the public root opens the working RSVP evaluator. The interface demo stays at /dashboard.
+    // The public root ("/") is the company homepage (app/page.tsx); the RSVP console lives at /lab.
     return [
-      { source: "/", destination: "/lab", permanent: false },
       // Authorised exception: the older interface demo (demo host, avatar and sample data) is retired. Its routes lead to the new dashboard.
       { source: "/dashboard", destination: "/lab", permanent: false },
       { source: "/dashboard/:path*", destination: "/lab", permanent: false },

@@ -6,16 +6,27 @@ import { expect, test } from "./fixtures";
 test.describe("routes: the new dashboard is the product, the old evaluator is gone", () => {
   const forbidden = [/RSVP Evaluator/i, /log ?in/i, /sign ?(in|up)/i, /password/i, /api key/i];
 
-  test("/ opens the Overview dashboard (redirect to /lab), with no old evaluator page", async ({
+  test("/ is the company homepage (no redirect, no login, no old evaluator); its dashboard links open the Overview at /lab", async ({
     page,
   }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Thoughtful events. Seamlessly managed.",
+    );
+    await expect(page.getByLabel("Workbook file")).toHaveCount(0);
+    for (const re of forbidden) await expect(page.getByText(re)).toHaveCount(0);
+    const dashboardLinks = page.getByRole("link", { name: /RSVP Dashboard/ });
+    expect(await dashboardLinks.count()).toBeGreaterThan(0);
+    for (const href of await dashboardLinks.evaluateAll((els) =>
+      els.map((e) => e.getAttribute("href")),
+    ))
+      expect(href).toBe("/lab");
+    await dashboardLinks.first().click();
     await expect(page).toHaveURL(/\/lab$/);
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
     await expect(page.getByTestId("kpi-confirmed")).toHaveText("0");
-    await expect(page.getByLabel("Workbook file")).toHaveCount(0);
-    for (const re of forbidden) await expect(page.getByText(re)).toHaveCount(0);
   });
 
   test("/lab and /lab#upload show the same dashboard, not an upload-first screen", async ({
