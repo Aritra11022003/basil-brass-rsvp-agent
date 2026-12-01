@@ -46,7 +46,7 @@ export function ActivityFeed({ items, limit = 8 }: { items: ActivityRecord[]; li
         <li key={a.id}>
           <Link
             href={`/lab/activity?a=${encodeURIComponent(a.id)}`}
-            className="flex items-start gap-3 px-4 py-3 no-underline hover:bg-white/[0.025]"
+            className="flex items-start gap-3 px-4 py-3 no-underline hover:bg-[var(--bb-hover)]"
           >
             <span
               className="bb-dot mt-1.5"

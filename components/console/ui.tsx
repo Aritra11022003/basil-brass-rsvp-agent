@@ -227,7 +227,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <span
-        className="grid size-10 place-items-center rounded-full"
+        className="grid size-10 place-items-center rounded-[3px]"
         style={{ background: "var(--bb-surface-3)", color: "var(--bb-muted)" }}
       >
         <Icon size={18} aria-hidden="true" />

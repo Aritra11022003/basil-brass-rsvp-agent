@@ -147,7 +147,7 @@ function CaseDrawer({ onClose, onSave }: { onClose: () => void; onSave: (tc: Tes
       <button
         type="button"
         className="absolute inset-0"
-        style={{ background: "rgba(0,0,0,.6)", border: 0 }}
+        style={{ background: "var(--bb-overlay)", border: 0 }}
         aria-label="Close without saving"
         onClick={onClose}
       />
@@ -192,7 +192,7 @@ function CaseDrawer({ onClose, onSave }: { onClose: () => void; onSave: (tc: Tes
               placeholder="In plain words, what should the RSVP agent do?"
             />
           </Field>
-          <fieldset className="space-y-3 rounded-lg border p-3">
+          <fieldset className="space-y-3 rounded-[3px] border p-3">
             <legend className="bb-label px-1">Scenario</legend>
             <div className="grid grid-cols-3 gap-2">
               <Field label="Guests" htmlFor="c-guests">
@@ -244,7 +244,7 @@ function CaseDrawer({ onClose, onSave }: { onClose: () => void; onSave: (tc: Tes
               />
             </Field>
           </fieldset>
-          <fieldset className="space-y-3 rounded-lg border p-3">
+          <fieldset className="space-y-3 rounded-[3px] border p-3">
             <legend className="bb-label px-1">Assertion</legend>
             <Field label="Measure" htmlFor="c-metric">
               <select
@@ -597,7 +597,7 @@ export function EvaluationsPage() {
                   <dt>Steps</dt>
                   <dd>
                     <pre
-                      className="bb-mono bb-scroll max-h-40 overflow-auto rounded-lg border p-2 whitespace-pre-wrap"
+                      className="bb-mono bb-scroll max-h-40 overflow-auto rounded-[3px] border p-2 whitespace-pre-wrap"
                       style={{ background: "var(--bb-bg)" }}
                     >
                       {stepsToText(sel.scenario.steps.slice(0, 30))}
@@ -665,7 +665,7 @@ export function EvaluationsPage() {
                 {runsOf(sel.id).length === 0 ? (
                   <p className="bb-muted">Not run yet.</p>
                 ) : (
-                  <ul className="divide-y rounded-lg border">
+                  <ul className="divide-y rounded-[3px] border">
                     {runsOf(sel.id)
                       .slice(0, 8)
                       .map((r) => (

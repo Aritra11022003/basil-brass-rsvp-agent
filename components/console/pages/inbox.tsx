@@ -207,7 +207,7 @@ export function InboxPage() {
               </form>
             )}
             {last && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-[13px]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[3px] border p-3 text-[13px]">
                 <span className="min-w-0">
                   <span className="bb-faint block text-xs">Last result</span>
                   {last.outcome.message}
@@ -315,7 +315,7 @@ export function InboxPage() {
                       <p>{a.reason}</p>
                       <p className="bb-faint text-xs">{a.action}</p>
                       {a.guest.lastReplyBody && (
-                        <p className="bb-muted mt-1 rounded bg-white/5 px-2 py-1 text-xs break-words">
+                        <p className="bb-muted mt-1 rounded bg-[var(--bb-surface-2)] px-2 py-1 text-xs break-words">
                           Last reply: “{a.guest.lastReplyBody.slice(0, 200)}”
                         </p>
                       )}

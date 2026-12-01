@@ -161,7 +161,7 @@ export function ReportsPage() {
         >
           <pre
             data-testid="final-email"
-            className="bb-mono bb-scroll max-h-80 overflow-auto rounded-lg border p-3 whitespace-pre-wrap"
+            className="bb-mono bb-scroll max-h-80 overflow-auto rounded-[3px] border p-3 whitespace-pre-wrap"
             style={{ background: "var(--bb-bg)" }}
           >
             {report.finalEmail.body}

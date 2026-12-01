@@ -204,7 +204,7 @@ export function EventWorkspace() {
           <li key={st.label} style={{ background: "var(--bb-surface)" }}>
             <Link
               href={st.href}
-              className="flex h-full items-start gap-2.5 p-3 no-underline hover:bg-white/[0.03]"
+              className="flex h-full items-start gap-2.5 p-3 no-underline hover:bg-[var(--bb-hover)]"
               aria-current={st.status === "current" ? "step" : undefined}
             >
               {st.status === "done" ? (
@@ -313,25 +313,25 @@ export function EventWorkspace() {
               <span
                 style={{
                   width: `${(by("CONFIRMED") / state.guests.length) * 100}%`,
-                  background: "#5cc99a",
+                  background: "#2f5d45",
                 }}
               />
               <span
                 style={{
                   width: `${((by("MAYBE") + by("CONDITIONAL") + by("UNCLEAR")) / state.guests.length) * 100}%`,
-                  background: "#e6b84d",
+                  background: "#b48a3c",
                 }}
               />
               <span
                 style={{
                   width: `${(by("DECLINED") / state.guests.length) * 100}%`,
-                  background: "#7c8194",
+                  background: "#8c968f",
                 }}
               />
               <span
                 style={{
                   width: `${(by("OPTED_OUT") / state.guests.length) * 100}%`,
-                  background: "#f27a77",
+                  background: "#a23b37",
                 }}
               />
             </div>

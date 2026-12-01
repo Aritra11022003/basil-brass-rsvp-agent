@@ -267,7 +267,7 @@ export function GuestsPage() {
                 ) : (
                   <ul className="space-y-2">
                     {history.map((m) => (
-                      <li key={m.id} className="rounded-lg border p-2">
+                      <li key={m.id} className="rounded-[3px] border p-2">
                         <p className="bb-faint flex items-center gap-2 text-xs">
                           <span>
                             {m.direction === "inbound" ? "Inbound" : "Outbound (simulated)"}

@@ -97,7 +97,7 @@ export function WaitlistPage() {
     {
       key: "reason",
       header: "Why",
-      min: 320,
+      min: 200,
       render: (r) => <span className="bb-muted text-[13px]">{r.reason}</span>,
     },
   ];
@@ -109,7 +109,7 @@ export function WaitlistPage() {
         description="Seat allocation in processing order. Whole parties only; a party that does not fit is waitlisted and the next one is tried."
       />
       <EventTabs />
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="space-y-4">
           <Panel title="Capacity" id="capacity">
             <CapacityBar
@@ -129,7 +129,7 @@ export function WaitlistPage() {
             </ol>
           </Panel>
         </div>
-        <Panel className="lg:col-span-2" title={`Waitlist (${waitRows.length})`} bodyClassName="">
+        <Panel title={`Waitlist (${waitRows.length})`} bodyClassName="">
           <div className="border-b p-3">
             <Chips
               label="Filter seat outcomes"

@@ -138,7 +138,7 @@ export function CreateEventPage() {
               className="grid size-5 place-items-center rounded-full text-[11px] font-semibold"
               style={
                 i + 1 < step || (i + 1 === step && step === 3 && false)
-                  ? { background: "var(--bb-ok)", color: "#06140d" }
+                  ? { background: "var(--bb-ok)", color: "var(--bb-accent-ink)" }
                   : i + 1 === step
                     ? { background: "var(--bb-accent)", color: "var(--bb-accent-ink)" }
                     : { background: "var(--bb-surface-3)", color: "var(--bb-muted)" }
@@ -176,7 +176,7 @@ export function CreateEventPage() {
               >
                 <div className="flex flex-wrap items-center gap-4">
                   <span
-                    className="grid size-10 shrink-0 place-items-center rounded-lg"
+                    className="grid size-10 shrink-0 place-items-center rounded-[3px]"
                     style={{ background: "var(--bb-surface-3)", color: "var(--bb-accent)" }}
                   >
                     <FileSpreadsheet size={18} aria-hidden="true" />
@@ -246,7 +246,7 @@ export function CreateEventPage() {
               )}
               {validated && chosen && (
                 <div
-                  className="space-y-4 rounded-xl border p-4"
+                  className="space-y-4 rounded-[4px] border p-4"
                   style={{ background: "var(--bb-surface-2)" }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -341,7 +341,7 @@ export function CreateEventPage() {
             ) : state ? (
               <Link
                 href="/lab/event"
-                className="block px-4 py-3 no-underline hover:bg-white/[0.025]"
+                className="block px-4 py-3 no-underline hover:bg-[var(--bb-hover)]"
                 data-testid="event-row"
               >
                 <div className="flex items-start justify-between gap-2">

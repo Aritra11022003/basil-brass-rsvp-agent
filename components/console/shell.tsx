@@ -110,7 +110,7 @@ function BrandMark() {
   return (
     <span
       aria-hidden="true"
-      className="bb-serif grid size-8 shrink-0 place-items-center rounded-lg text-[15px] font-semibold"
+      className="bb-serif grid size-8 shrink-0 place-items-center rounded-[3px] text-[15px] font-semibold"
       style={{ background: "var(--bb-accent)", color: "var(--bb-accent-ink)" }}
     >
       B&amp;B
@@ -139,7 +139,7 @@ function Sidebar({
   };
   const narrow = collapsed && !mobile;
   return (
-    <nav aria-label="Main" className="flex h-full flex-col">
+    <nav aria-label="Main" className="bb-rail-scope flex h-full flex-col">
       <div className={`flex h-14 items-center gap-2.5 px-3 ${narrow ? "justify-center" : ""}`}>
         <BrandMark />
         {!narrow && (
@@ -259,7 +259,7 @@ function Notifications() {
       {open && (
         <div
           className="bb-panel absolute right-0 z-30 mt-2 w-[min(340px,calc(100vw-32px))]"
-          style={{ boxShadow: "0 12px 32px rgba(0,0,0,.55)" }}
+          style={{ boxShadow: "var(--bb-shadow-pop)" }}
         >
           <div className="bb-panel-h">
             <h2>Needs attention</h2>
@@ -295,7 +295,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   return (
     <header
       className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-3 sm:px-5"
-      style={{ background: "rgba(9,9,11,.85)", backdropFilter: "blur(8px)" }}
+      style={{ background: "var(--bb-topbar)", backdropFilter: "blur(8px)" }}
     >
       <button
         type="button"
@@ -452,7 +452,7 @@ function Frame({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="absolute inset-0"
-            style={{ background: "rgba(0,0,0,.6)", border: 0 }}
+            style={{ background: "var(--bb-overlay)", border: 0 }}
             aria-label="Close navigation"
             onClick={() => setDrawer(false)}
           />

@@ -7,10 +7,10 @@ import { fmtTime } from "./ui";
 // Charts draw only data that exists. They render at the measured pixel width, so axis text never scales down on small screens.
 
 export const SERIES = [
-  { key: "confirmed", label: "Confirmed", color: "#5cc99a" },
-  { key: "unsure", label: "Maybe / unclear", color: "#e6b84d" },
-  { key: "declined", label: "Declined", color: "#7c8194" },
-  { key: "optedOut", label: "Opted out", color: "#f27a77" },
+  { key: "confirmed", label: "Confirmed", color: "#2f5d45" },
+  { key: "unsure", label: "Maybe / unclear", color: "#b48a3c" },
+  { key: "declined", label: "Declined", color: "#8c968f" },
+  { key: "optedOut", label: "Opted out", color: "#a23b37" },
 ] as const;
 type SeriesKey = (typeof SERIES)[number]["key"];
 
@@ -91,10 +91,10 @@ export function ProgressChart({ points, guests }: { points: ProgressPoint[]; gue
                   x2={width - m.r}
                   y1={y(t)}
                   y2={y(t)}
-                  stroke="#252529"
+                  stroke="#c8d3cb"
                   strokeDasharray={t === 0 ? undefined : "3 4"}
                 />
-                <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#8a8a94">
+                <text x={m.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#59645d">
                   {t}
                 </text>
               </g>
@@ -119,7 +119,7 @@ export function ProgressChart({ points, guests }: { points: ProgressPoint[]; gue
                     y={m.t}
                     width={bw + 4}
                     height={ih}
-                    fill={hover === i ? "rgba(255,255,255,.05)" : "transparent"}
+                    fill={hover === i ? "rgba(38,48,43,.06)" : "transparent"}
                   />
                   {SERIES.map((s) => {
                     const v = p.counts[s.key];
@@ -151,7 +151,7 @@ export function ProgressChart({ points, guests }: { points: ProgressPoint[]; gue
                   y={H - 8}
                   textAnchor="middle"
                   fontSize="11"
-                  fill="#8a8a94"
+                  fill="#59645d"
                 >
                   {p.n}
                 </text>
@@ -251,7 +251,7 @@ export function CapacityBar({
         aria-valuenow={allocated}
       >
         <span
-          style={{ width: `${pct}%`, background: pct >= 100 ? "var(--bb-warn)" : "var(--bb-ok)" }}
+          style={{ width: `${pct}%`, background: pct >= 100 ? "var(--bb-brass)" : "var(--bb-ok)" }}
         />
       </div>
       <p className="bb-faint mt-2 text-xs">

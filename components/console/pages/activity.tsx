@@ -49,7 +49,7 @@ function verdict(a: ActivityRecord) {
 function StepDetail({ a, step }: { a: ActivityRecord; step: string }) {
   const i = a.interpretation?.interpretation;
   const d = a.decision;
-  const box = "rounded-lg border p-3 text-[13px]";
+  const box = "rounded-[3px] border p-3 text-[13px]";
   if (step === "received" || step === "request")
     return a.message ? (
       <div className="space-y-3">
@@ -367,7 +367,7 @@ export function ActivityPage() {
                     aria-pressed={current?.id === a.id}
                     className="flex w-full items-start gap-3 px-4 py-3 text-left"
                     style={{
-                      background: current?.id === a.id ? "rgba(214,168,91,.07)" : "transparent",
+                      background: current?.id === a.id ? "var(--bb-select)" : "transparent",
                       boxShadow:
                         current?.id === a.id ? "inset 2px 0 0 var(--bb-accent)" : undefined,
                       border: 0,
