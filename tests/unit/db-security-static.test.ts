@@ -23,25 +23,65 @@ const pkg = JSON.parse(read("package.json")) as {
   devDependencies: Record<string, string>;
 };
 
+// EXCEPTION, approved for the live Resend / inbound-RSVP integration (docs/integrations/RESEND-AND-INBOUND-RSVP.md section 7): live events are stored in
+// Supabase through the service-role key and supabase-js, server side only. The exception is the exact list of files that need it. (The approved list
+// also named supabase-store.ts and the PGlite integration test; neither touches the key or the library, so they were removed from it, and the adapter
+// is asserted below to stay free of both.) Every other file in the repository is still scanned.
+const LIVE_STORE_FILES = [
+  path.join("lib", "integrations", "runtime.ts"),
+  path.join("tests", "unit", "supabase-store.test.ts"),
+];
+const ALLOWED_SUPABASE_PACKAGES = ["@supabase/supabase-js"];
+
 describe("service-role and Data API prohibition", () => {
-  it("never references the service-role key outside the untouched M0 env schema", () => {
+  it("never references the service-role key outside the untouched M0 env schema and the live store files", () => {
     const offenders = codeFiles.filter(
       (f) =>
-        f !== path.join("lib", "config", "env.ts") && /SUPABASE_SERVICE_ROLE_KEY/.test(read(f)),
+        f !== path.join("lib", "config", "env.ts") &&
+        !LIVE_STORE_FILES.includes(f) &&
+        /SUPABASE_SERVICE_ROLE_KEY/.test(read(f)),
     );
     expect(offenders).toEqual([]);
   });
 
-  it("never imports a Supabase client library or calls the REST/Data API", () => {
-    const offenders = codeFiles.filter((f) =>
-      /@supabase\/|supabase-js|\/rest\/v1|\/graphql\/v1/.test(read(f)),
+  it("never imports a Supabase client library or calls the REST/Data API outside the live store files", () => {
+    const offenders = codeFiles.filter(
+      (f) =>
+        !LIVE_STORE_FILES.includes(f) &&
+        /@supabase\/|supabase-js|\/rest\/v1|\/graphql\/v1/.test(read(f)),
     );
     expect(offenders).toEqual([]);
     expect(
-      Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) =>
-        d.includes("supabase"),
+      Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter(
+        (d) => d.includes("supabase") && !ALLOWED_SUPABASE_PACKAGES.includes(d),
       ),
     ).toEqual([]);
+  });
+
+  it("the exception cannot grow unnoticed: it is exactly two files and one package", () => {
+    expect(LIVE_STORE_FILES).toEqual([
+      path.join("lib", "integrations", "runtime.ts"),
+      path.join("tests", "unit", "supabase-store.test.ts"),
+    ]);
+    expect(ALLOWED_SUPABASE_PACKAGES).toEqual(["@supabase/supabase-js"]);
+    // and each exempted file really needs it (an unused exemption would be a free pass for a later edit)
+    for (const f of LIVE_STORE_FILES)
+      expect(/SUPABASE_SERVICE_ROLE_KEY|@supabase\//.test(read(f)), f).toBe(true);
+  });
+
+  it("the live store exception is narrow: the key and the library are used only by one server-only module, and the key is never exposed to the browser", () => {
+    const runtime = read(path.join("lib", "integrations", "runtime.ts"));
+    expect(runtime).toMatch(/^import "server-only";/m);
+    // the adapter never imports the library or reads the environment: it receives an injected client
+    const store = read(path.join("lib", "integrations", "supabase-store.ts"));
+    expect(store).not.toMatch(/@supabase\/|supabase-js|process\.env|SUPABASE_SERVICE_ROLE_KEY/);
+    // nothing in a component or a client module may import the live integration
+    const clientish = codeFiles.filter(
+      (f) => f.startsWith("components") || /^["']use client["']/m.test(read(f)),
+    );
+    expect(clientish.filter((f) => /lib\/integrations|supabase/i.test(read(f)))).toEqual([]);
+    // only the key's own variable name appears, and never behind NEXT_PUBLIC_
+    expect(codeFiles.filter((f) => /NEXT_PUBLIC_SUPABASE/.test(read(f)))).toEqual([]);
   });
 
   it("never exposes database or secret names through NEXT_PUBLIC_ variables", () => {

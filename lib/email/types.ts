@@ -53,8 +53,14 @@ export interface DeliveryRecord {
 export interface DeliveryStore {
   /** Inserts only if the key is new. Returns true when inserted. */
   insertIfAbsent(record: DeliveryRecord): Promise<boolean>;
+  /** Optional bulk form of insertIfAbsent (one round trip). Returns how many records were new. */
+  insertManyIfAbsent?(records: DeliveryRecord[]): Promise<number>;
   get(key: string): Promise<DeliveryRecord | null>;
-  put(record: DeliveryRecord): Promise<void>;
+  /**
+   * Writes a record. A durable store may apply the write conditionally (a stale claim or an already-finished record) and then returns false;
+   * a store that always applies it returns nothing or true.
+   */
+  put(record: DeliveryRecord): Promise<boolean | void>;
   /** Records that are queued and due, or sending with an expired claim. Oldest first. */
   listDue(now: number, limit: number): Promise<DeliveryRecord[]>;
   list(eventId: string): Promise<DeliveryRecord[]>;

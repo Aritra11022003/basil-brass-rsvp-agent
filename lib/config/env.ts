@@ -28,6 +28,20 @@ const envSchema = z
     /** Comma-separated recipient allowlist; required for live sending. */
     EMAIL_ALLOWLIST: optionalString,
     EMAIL_FROM: optionalString,
+    /** Preferred sender address for live sending (EMAIL_FROM is an older alias). */
+    RESEND_FROM_EMAIL: optionalString,
+    /** Shared secret for POST /api/v1/integrations/inbound-rsvp (at least 24 characters). */
+    INBOUND_RSVP_SECRET: optionalString,
+    /** Shared secret for the operator endpoints under /api/v1/integrations/events (at least 24 characters). */
+    LIVE_ADMIN_SECRET: optionalString,
+    /** Read-only secret for the dashboard's live-events screen (at least 24 characters). It cannot send, close or change anything. */
+    LIVE_VIEW_SECRET: optionalString,
+    /** The dedicated, monitored address guests' replies are directed to (Reply-To on guest mail). Optional; must be a real address. */
+    REPLY_TO_EMAIL: optionalString,
+    /** Scheduler-only secret for POST /api/v1/integrations/tick (at least 24 characters). It authenticates nothing else, and no other secret authenticates the tick. */
+    TICK_ONLY_SECRET: optionalString,
+    /** How long one scheduler beat may keep starting sends, in milliseconds (1000 to 50000, default 8000). */
+    TICK_BUDGET_MS: optionalString,
 
     GEMINI_API_KEY: optionalString,
     GEMINI_MODEL: z.string().trim().min(1).default("gemini-2.5-flash"),
@@ -35,6 +49,8 @@ const envSchema = z
     RESEND_API_KEY: optionalString,
     RESEND_WEBHOOK_SECRET: optionalString,
 
+    /** `supabase` keeps live events in Supabase; anything else keeps them in memory (not durable). */
+    LIVE_STORE: optionalString,
     SUPABASE_URL: optionalString,
     SUPABASE_SERVICE_ROLE_KEY: optionalString,
 

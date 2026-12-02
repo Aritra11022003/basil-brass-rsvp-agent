@@ -37,7 +37,9 @@ export class InMemoryDeliveryStore implements DeliveryStore {
 
 /** Retry delay: 30 s doubling to a cap of one hour, with jitter between 50% and 100%. */
 export function backoffMs(attempt: number, random: () => number = Math.random): number {
-  return Math.min(3_600_000, 30_000 * 2 ** Math.max(0, attempt - 1)) * (0.5 + random() / 2);
+  return Math.round(
+    Math.min(3_600_000, 30_000 * 2 ** Math.max(0, attempt - 1)) * (0.5 + random() / 2),
+  );
 }
 
 /** Guests who must not receive anything: opted out in this event. (Host messages have no guest id and are never suppressed by this.) */
@@ -55,10 +57,9 @@ export async function enqueueOutbound(
   store: DeliveryStore,
   now: number,
 ): Promise<number> {
-  let added = 0;
-  for (const m of state.messages as Message[]) {
-    if (m.direction !== "outbound") continue;
-    const inserted = await store.insertIfAbsent({
+  const records: DeliveryRecord[] = (state.messages as Message[])
+    .filter((m) => m.direction === "outbound")
+    .map((m) => ({
       key: deliveryKey(state.config.eventId, m.id),
       eventId: state.config.eventId,
       messageId: m.id,
@@ -67,14 +68,15 @@ export async function enqueueOutbound(
       to: m.address,
       subject: m.subject,
       body: m.body,
-      state: "queued",
+      state: "queued" as const,
       attempts: 0,
       dueAt: now,
       createdAt: now,
       updatedAt: now,
-    });
-    if (inserted) added += 1;
-  }
+    }));
+  if (store.insertManyIfAbsent) return store.insertManyIfAbsent(records);
+  let added = 0;
+  for (const r of records) if (await store.insertIfAbsent(r)) added += 1;
   return added;
 }
 
@@ -177,7 +179,8 @@ export async function processDue(
       dueAt: ctx.now + LEASE_MS,
       updatedAt: ctx.now,
     };
-    await store.put(claimed);
+    // A durable store makes the claim conditional: if another worker claimed this message first, do nothing.
+    if ((await store.put(claimed)) === false) continue;
     out.attempted += 1;
     const res = await ctx.provider.send({
       to: r.to,
@@ -202,7 +205,7 @@ export async function processDue(
       if (res.status === "sent") out.sent += 1;
       else out.simulated += 1;
       ctx.onEvent?.({ key: r.key, event: res.status });
-    } else if (res.code === "NOT_ALLOWLISTED") {
+    } else if (res.code === "NOT_ALLOWLISTED" || res.code === "RESERVED_RECIPIENT") {
       await store.put({ ...claimed, state: "suppressed", lastError: res.code, updatedAt: ctx.now });
       out.suppressed += 1;
       ctx.onEvent?.({ key: r.key, event: "suppressed", detail: res.code });
