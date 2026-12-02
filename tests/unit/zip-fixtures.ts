@@ -24,7 +24,7 @@ export function makeZip(entries: FixtureEntry[], o: { centralOffsetDelta?: numbe
   const offsets: number[] = [];
   const sizes: number[] = [];
   let offset = 0;
-  entries.forEach((e, i) => {
+  entries.forEach((e) => {
     const method = e.method ?? 8;
     const body = method === 8 ? deflateRawSync(e.data) : e.data;
     const name = Buffer.from(e.name);

@@ -11,6 +11,12 @@
 - New stateless HTTP engine API (`/api/v1/engine/*`) so a script can drive the whole workflow over HTTP (the L7 evaluation approach), with tests.
 - Not started: persistence, real email, scheduler, authentication, redesign (blocked or dependent; see BLOCKERS.md).
 
+## 29 November 2026, Phase 3 (local, uncommitted): production-readiness design and first credential-free increments
+
+- Roadmap, architecture, security review, database plan with a v3 migration proposal (parses offline, guarded by tests, not applied), Gemini, email and scheduler designs, cost assessment, testing and rollback strategy (`PHASE3-*.md`, `phase3/`).
+- Implemented with no external dependency: Gemini retry, budget and circuit breaker; email provider layer and delivery outbox (simulated default, Resend adapter tested with fake fetch only); server-side scheduler core; webhook and worker-secret verification; uuid advisory fixed (audit 0).
+- Nothing connected, sent, called or deployed. See `PHASE3-ROADMAP.md` for approvals needed.
+
 ## 29 November 2026, Phase 2: console redesign and engineering (local, uncommitted)
 
 - Request-size enforcement reworked from "411 without Content-Length" to bounded streaming (413 from the application's own code at the limit; small chunked bodies accepted). Tests added for chunked, missing, understated and oversized bodies and malformed requests.

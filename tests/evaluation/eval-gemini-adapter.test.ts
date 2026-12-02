@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { interpretMessage } from "@/lib/rsvp/gemini";
+import { beforeEach, describe, expect, it } from "vitest";
+import { defaultBreaker, interpretMessage } from "@/lib/rsvp/gemini";
 import { decide, parseInterpretation, THRESHOLDS } from "@/lib/rsvp/interpretation";
 
 const KEY = "AIzaSy-SECRET-KEY-0123456789abcdef";
@@ -31,6 +31,9 @@ function assertFallback(r: Awaited<ReturnType<typeof interpretMessage>>) {
   expect(String(r.note)).not.toMatch(/gemini (accepted|produced the result)/i);
   expect(r.interpretation).toBeTruthy();
 }
+
+// The circuit breaker is shared per server instance; each test starts with it closed.
+beforeEach(() => defaultBreaker.success());
 
 describe("gemini adapter", () => {
   it("accepts valid output with provider 'gemini'", async () => {

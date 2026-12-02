@@ -49,3 +49,25 @@ describe.skipIf(!existsSync(root))("uuid usage inside exceljs", () => {
       expect(s, f).not.toMatch(/uuid\/v[1356]|\bv[1356]\b.*require\(['"]uuid/);
   });
 });
+
+describe("the uuid advisory is remediated by the pinned override", () => {
+  it("the uuid that exceljs resolves is 11.1.1 or newer (GHSA-w5hq-g745-h8pq is fixed in 11.1.1)", () => {
+    const pkgPath = path.resolve(
+      import.meta.dirname,
+      "..",
+      "..",
+      "node_modules",
+      "uuid",
+      "package.json",
+    );
+    const version = (JSON.parse(readFileSync(pkgPath, "utf8")) as { version: string }).version;
+    const [major, minor, patch] = version.split(".").map(Number);
+    expect(major > 11 || (major === 11 && (minor > 1 || (minor === 1 && patch >= 1)))).toBe(true);
+  });
+  it("package.json keeps the override so a fresh install cannot bring back the vulnerable version", () => {
+    const pkg = JSON.parse(
+      readFileSync(path.resolve(import.meta.dirname, "..", "..", "package.json"), "utf8"),
+    ) as { overrides?: Record<string, string> };
+    expect(pkg.overrides?.uuid).toMatch(/\^?11\./);
+  });
+});

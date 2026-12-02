@@ -82,6 +82,8 @@ Verified: unit tests of the policy and proxy; the E2E suite (66 tests) passes ag
 
 **Adversarial tests** (`tests/unit/zip-actual-limits.test.ts`, 25 tests, real archives, real inflate, real parser and real route handlers): understated declared size (passes the prefilter, refused by capped inflation, bounded memory and time, 422 through both routes); excessive ratio (prefilter and the real ratio with the prefilter off); too many entries (301, 10,000, and exactly 300 accepted); real bytes over the limit (honest sizes, prefilter off with an inflated-bytes bound, and a single oversized entry); corruption (truncation, garbage, out-of-bounds directory, local/central disagreement, flipped bytes, bad CRC, declared size larger and smaller than real, overlapping data, duplicate and unsafe names, unsupported method, encryption, and 200 random single-byte corruptions of a real workbook that never throw and never return a partial result); legitimate workbooks (5,000 guests; a valid workbook of about 3.9 MB, near the 4 MB upload limit; entries of about 16 MB each totalling about 32 MB accepted byte for byte; the rebuilt archive read identically by the Excel library).
 
+> **Update (Phase 3, local, unreleased):** the advisory below is now remediated by an npm `overrides` entry pinning `uuid` to ^11.1.1 (resolved 11.1.1; `npm audit` reports 0 vulnerabilities). See `PHASE3-SECURITY-REVIEW.md`. The text below records the triage that preceded it.
+
 ## Dependency advisories: triage (`npm audit`)
 
 Two moderate findings, one root cause: `uuid <11.1.1` (GHSA-w5hq-g745-h8pq, missing buffer bounds check in v3/v5/v6 when a caller supplies `buf`), reached only through `exceljs@4.4.0`, which pins `uuid@8.3.2`.

@@ -16,16 +16,83 @@ export class GeminiError extends Error {
   constructor(
     public readonly kind: GeminiFailureKind,
     detail?: string,
+    public readonly status?: number,
   ) {
     super(detail ? `${kind}: ${detail}` : kind);
   }
 }
+
+export interface RetryPolicy {
+  /** Retries after the first attempt (so total attempts = 1 + maxRetries). */
+  maxRetries: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+  /** The whole interpretation, all attempts and waits included, must finish within this budget. */
+  totalBudgetMs: number;
+}
+
+export const DEFAULT_RETRY: RetryPolicy = {
+  maxRetries: 2,
+  baseDelayMs: 300,
+  maxDelayMs: 2000,
+  totalBudgetMs: 14_000,
+};
+
+/** Transient failures worth another attempt: timeouts, network errors, rate limiting and server errors. Never: bad output, 4xx other than 408/429. */
+export function isRetryable(error: unknown): boolean {
+  if (!(error instanceof GeminiError)) return false;
+  if (error.kind === "timeout" || error.kind === "network") return true;
+  if (error.kind === "http_error")
+    return (
+      error.status === 408 ||
+      error.status === 429 ||
+      (error.status !== undefined && error.status >= 500)
+    );
+  return false;
+}
+
+/**
+ * A small circuit breaker: after `threshold` consecutive failed interpretations Gemini is skipped for `cooldownMs`, so an outage costs no latency
+ * and no spend, and the deterministic reader answers immediately. State is per server instance.
+ */
+export class GeminiBreaker {
+  private failures = 0;
+  private openedAt = 0;
+  constructor(
+    private readonly threshold = 5,
+    private readonly cooldownMs = 60_000,
+    private readonly now: () => number = () => Date.now(),
+  ) {}
+  get isOpen(): boolean {
+    if (this.failures < this.threshold) return false;
+    if (this.now() - this.openedAt >= this.cooldownMs) {
+      this.failures = this.threshold - 1; // half-open: one trial request
+      return false;
+    }
+    return true;
+  }
+  success() {
+    this.failures = 0;
+  }
+  failure() {
+    this.failures += 1;
+    if (this.failures >= this.threshold) this.openedAt = this.now();
+  }
+}
+
+export const defaultBreaker = new GeminiBreaker();
 
 export interface InterpretDeps {
   apiKey?: string;
   model: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  retry?: Partial<RetryPolicy>;
+  breaker?: GeminiBreaker;
+  /** Injected for tests. */
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
+  clock?: () => number;
 }
 
 const SYSTEM = `You read one reply from a guest to an event invitation and return ONLY a JSON object.
@@ -131,7 +198,8 @@ export async function interpretWithGemini(
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) throw new GeminiError("http_error", `status ${response.status}`);
+  if (!response.ok)
+    throw new GeminiError("http_error", `status ${response.status}`, response.status);
   let payload: unknown;
   try {
     payload = await response.json();
@@ -166,18 +234,47 @@ export async function interpretMessage(
       message,
       "Gemini is not configured on this deployment, so the deterministic rule reader was used.",
     );
-  try {
-    return await interpretWithGemini(message, {
-      apiKey: deps.apiKey.trim(),
-      model: deps.model,
-      fetchImpl: deps.fetchImpl,
-      timeoutMs: deps.timeoutMs,
-    });
-  } catch (error) {
-    const kind = error instanceof GeminiError ? error.kind : "network";
+  const breaker = deps.breaker ?? defaultBreaker;
+  if (breaker.isOpen)
     return fallbackResult(
       message,
-      `Gemini was unavailable or returned unusable output (${kind}), so the deterministic rule reader was used.`,
+      "Gemini was failing repeatedly and is paused for a short time, so the deterministic rule reader was used.",
     );
+  const policy: RetryPolicy = { ...DEFAULT_RETRY, ...deps.retry };
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const random = deps.random ?? Math.random;
+  const clock = deps.clock ?? (() => Date.now());
+  const started = clock();
+  let attempts = 0;
+  let last: unknown;
+  for (;;) {
+    attempts += 1;
+    try {
+      const result = await interpretWithGemini(message, {
+        apiKey: deps.apiKey.trim(),
+        model: deps.model,
+        fetchImpl: deps.fetchImpl,
+        timeoutMs: deps.timeoutMs,
+      });
+      breaker.success();
+      return result;
+    } catch (error) {
+      last = error;
+      if (!isRetryable(error) || attempts > policy.maxRetries) break;
+      // Exponential backoff with full jitter, bounded by maxDelayMs and by what is left of the total budget.
+      const wait =
+        Math.min(policy.maxDelayMs, policy.baseDelayMs * 2 ** (attempts - 1)) *
+        (0.5 + random() / 2);
+      if (clock() - started + wait >= policy.totalBudgetMs) break;
+      await sleep(wait);
+    }
   }
+  // Invalid output is a model problem, not an outage: it does not trip the breaker.
+  if (isRetryable(last) || (last instanceof GeminiError && last.kind === "http_error"))
+    breaker.failure();
+  const kind = last instanceof GeminiError ? last.kind : "network";
+  return fallbackResult(
+    message,
+    `Gemini was unavailable or returned unusable output (${kind}${attempts > 1 ? `, after ${attempts} attempts` : ""}), so the deterministic rule reader was used.`,
+  );
 }
