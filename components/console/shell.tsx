@@ -10,6 +10,7 @@ import {
   FlaskConical,
   Inbox,
   LayoutDashboard,
+  Radio,
   ListOrdered,
   Menu,
   PanelLeftClose,
@@ -66,6 +67,12 @@ const GROUPS: Array<{ label: string; items: NavItem[] }> = [
         icon: Activity,
         match: (p) => p.startsWith("/lab/activity"),
         count: "activity",
+      },
+      {
+        href: "/lab/live",
+        label: "Live Events",
+        icon: Radio,
+        match: (p) => p.startsWith("/lab/live"),
       },
       {
         href: "/lab/waitlist",
