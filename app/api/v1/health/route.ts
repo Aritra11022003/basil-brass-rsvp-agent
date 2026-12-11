@@ -1,3 +1,4 @@
+import { openLiveEnabled } from "@/lib/integrations/open-live";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/config/env";
 import { activateEvent, closeEvent, currentAllocation } from "@/lib/rsvp/engine";
@@ -60,8 +61,9 @@ export async function GET(request: Request) {
       engine: engine ? "ok" : "failed",
       interpreter: geminiConfigured ? "gemini-configured" : "deterministic-fallback",
       database: "not_used",
-      email: "simulated",
+      email: openLiveEnabled() ? "live" : "simulated",
     },
+    live_uploads: openLiveEnabled(),
     request_id: requestId,
   };
   return NextResponse.json(body, {

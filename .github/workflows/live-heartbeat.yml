@@ -1,0 +1,23 @@
+# Keeps real events moving when live email is on: reads replies, sends due reminders, closes events whose RSVP window has ended.
+# It calls the public, rate-limited heartbeat (no secret). When live mode is off the endpoint answers 404 and this job does nothing harmful.
+# GitHub runs scheduled workflows on the default branch only, at most every 5 minutes, and sometimes late: it is a safety net.
+# The open console also sends a beat every minute while a page is open.
+name: live-heartbeat
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Heartbeat
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST --max-time 60 https://basil-brass-rsvp-agent.vercel.app/api/v1/live/heartbeat || true)
+          echo "heartbeat status: $code"
+          case "$code" in 200|404|429) exit 0 ;; *) exit 1 ;; esac

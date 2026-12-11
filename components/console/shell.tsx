@@ -299,6 +299,29 @@ function Notifications() {
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const { state, windowOpen, reader } = useStore();
+  // True only when the owner has switched on live uploads (the server reports it on /api/v1/health): then the banner must not claim nothing is sent.
+  const [liveEmail, setLiveEmail] = useState(false);
+  // While live email is on and the console is open, give the scheduler a beat every minute (replies, reminders, closing). Idempotent and rate limited.
+  useEffect(() => {
+    if (!liveEmail) return;
+    const beat = () =>
+      void fetch("/api/v1/live/heartbeat", { method: "POST" }).catch(() => undefined);
+    beat();
+    const id = window.setInterval(beat, 60_000);
+    return () => window.clearInterval(id);
+  }, [liveEmail]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/health")
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled) setLiveEmail(j?.live_uploads === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
     <header
       className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-3 sm:px-5"
@@ -336,12 +359,21 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         )}
       </div>
       <div className="hidden items-center gap-2 md:flex">
-        <Badge
-          tone="accent"
-          title="Every email, reply and result in this console is simulated. Nothing is sent to anyone."
-        >
-          Simulation · nothing is sent
-        </Badge>
+        {liveEmail ? (
+          <Badge
+            tone="warn"
+            title="Live email is on: activating an event emails the real guests in the uploaded file, and their replies are read from the mailbox."
+          >
+            Live email · real invitations are sent
+          </Badge>
+        ) : (
+          <Badge
+            tone="accent"
+            title="Every email, reply and result in this console is simulated. Nothing is sent to anyone."
+          >
+            Simulation · nothing is sent
+          </Badge>
+        )}
         <Badge
           tone={reader?.provider === "gemini" ? "ok" : "neutral"}
           title="Which reader interprets guest replies"

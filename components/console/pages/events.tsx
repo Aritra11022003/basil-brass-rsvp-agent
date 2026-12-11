@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Check, FileSpreadsheet, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store";
 import {
   Badge,
@@ -18,8 +18,14 @@ import {
 } from "../ui";
 import type { EventConfig, GuestRecord, WorkbookIssue } from "@/lib/rsvp/types";
 
+interface LiveResult {
+  ok: boolean;
+  message: string;
+}
+
 interface Validated {
   fileName: string;
+  file: File;
   events: EventConfig[];
   guests: GuestRecord[];
   issues: WorkbookIssue[];
@@ -76,6 +82,46 @@ export function CreateEventPage() {
   const [error, setError] = useState<{ message: string; issues: WorkbookIssue[] } | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Real invitations are possible only when the owner has switched on live uploads; the server says so on /api/v1/health.
+  const [liveOn, setLiveOn] = useState(false);
+  const [liveResult, setLiveResult] = useState<LiveResult | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/health")
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled) setLiveOn(j?.live_uploads === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function sendLiveInvitations(v: Validated, index: number): Promise<LiveResult> {
+    try {
+      const form = new FormData();
+      form.append("file", v.file);
+      form.append("event_index", String(index));
+      const res = await fetch("/api/v1/live/upload", { method: "POST", body: form });
+      const json = await res.json().catch(() => null);
+      if (json?.success)
+        return {
+          ok: true,
+          message: `Real invitations were emailed to ${json.data.invited} guest${json.data.invited === 1 ? "" : "s"} for ${json.data.event_id}. Replies are read from the mailbox and appear on the Live Events screen.`,
+        };
+      return {
+        ok: false,
+        message: `${json?.error?.message ?? `The request failed (status ${res.status}).`} No real email was sent for this upload.`,
+      };
+    } catch {
+      return {
+        ok: false,
+        message:
+          "The live send could not reach the server. Check Live Events before trying again: some invitations may already have gone out.",
+      };
+    }
+  }
 
   async function upload(file: File | undefined) {
     setValidated(null);
@@ -94,6 +140,7 @@ export function CreateEventPage() {
         setEventIndex(0);
         setValidated({
           fileName: file.name,
+          file,
           events: json.data.events ?? [json.data.event],
           guests: json.data.guests,
           issues: json.data.issues,
@@ -155,6 +202,17 @@ export function CreateEventPage() {
           </li>
         ))}
       </ol>
+
+      {liveResult && (
+        <div className="mb-4 space-y-3" data-testid="live-result">
+          <Callout tone={liveResult.ok ? "ok" : "fail"} role="status">
+            {liveResult.message}
+          </Callout>
+          <LinkBtn href="/lab/event" variant="primary">
+            Go to the event
+          </LinkBtn>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="min-w-0 space-y-4 lg:col-span-3">
@@ -318,13 +376,25 @@ export function CreateEventPage() {
                           validated.guests,
                           `Uploaded workbook: ${validated.fileName}`,
                         );
+                        if (liveOn) {
+                          const result = await sendLiveInvitations(validated, eventIndex);
+                          setValidated(null);
+                          setLiveResult(result);
+                          return;
+                        }
                         setValidated(null);
                         router.push("/lab/event");
                       }}
                     >
-                      Activate event and send simulated invitations
+                      {liveOn
+                        ? "Activate event and send REAL invitations"
+                        : "Activate event and send simulated invitations"}
                     </Btn>
-                    <span className="bb-faint text-xs">Simulated: no email is sent.</span>
+                    <span className="bb-faint text-xs">
+                      {liveOn
+                        ? "Live: real emails will be sent to every guest address in this file."
+                        : "Simulated: no email is sent."}
+                    </span>
                   </div>
                 </div>
               )}
