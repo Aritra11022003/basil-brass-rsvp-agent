@@ -130,6 +130,31 @@ describe("POST /api/v1/live/upload", () => {
     expect((await r.json()).error.code).toBe("RESERVED_RECIPIENTS");
     expect(sendMail).not.toHaveBeenCalled();
   });
+  it("reads a body whose multipart boundary has capital letters, as browsers and curl send", async () => {
+    live();
+    const bytes = await workbook("EV-BOUNDARY", ["m@guests.basilbrass-fixture.dev"]);
+    const b = "----WebKitFormBoundaryAbC123XyZ";
+    const head = new TextEncoder().encode(
+      `--${b}\r\nContent-Disposition: form-data; name="file"; filename="g.xlsx"\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n`,
+    );
+    const tail = new TextEncoder().encode(`\r\n--${b}--\r\n`);
+    const body = new Uint8Array(head.length + bytes.length + tail.length);
+    body.set(head);
+    body.set(bytes, head.length);
+    body.set(tail, head.length + bytes.length);
+    const res = await liveUpload(
+      new NextRequest(URL_, {
+        method: "POST",
+        body,
+        headers: {
+          "content-type": `multipart/form-data; boundary=${b}`,
+          "x-forwarded-for": "10.7.7.7",
+        },
+      } as never),
+    );
+    expect(res.status).toBe(201);
+    expect(sendMail).toHaveBeenCalledTimes(1);
+  });
   it("refuses a file over the guest cap before anything is sent", async () => {
     live({ LIVE_OPEN_MAX_GUESTS: "1" });
     const res = await post(await workbook("EV-CAP", GUESTS));

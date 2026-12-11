@@ -15,8 +15,9 @@ export async function handleLiveUpload(
   requestId: string,
   opts: { maxGuests?: number } = {},
 ): Promise<Response> {
-  const type = (request.headers.get("content-type") ?? "").toLowerCase();
-  if (!type.startsWith("multipart/form-data"))
+  // The multipart boundary is case-sensitive: parse with the header exactly as sent, and lowercase only a copy for the media-type check.
+  const type = request.headers.get("content-type") ?? "";
+  if (!type.toLowerCase().startsWith("multipart/form-data"))
     return json(
       fail(
         "UNSUPPORTED_MEDIA_TYPE",
