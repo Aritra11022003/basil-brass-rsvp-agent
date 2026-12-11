@@ -29,5 +29,5 @@ export async function POST(request: NextRequest) {
       429,
       { "retry-after": "600" },
     );
-  return handleLiveUpload(request, requestId, { maxGuests: openLiveMaxGuests() });
+  return handleLiveUpload(request, requestId, { maxGuests: openLiveMaxGuests(), reuseIds: true });
 }

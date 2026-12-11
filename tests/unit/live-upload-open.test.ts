@@ -116,10 +116,17 @@ describe("POST /api/v1/live/upload", () => {
     const calls = sendMail.mock.calls as unknown as { to: string; subject: string }[][];
     expect(calls.map((c) => c[0].to).sort()).toEqual(GUESTS);
     expect(calls.every((c) => c[0].subject.startsWith("[EV-LIVE1] "))).toBe(true);
-    // The same event again is refused and sends nothing more.
+    // The same file again starts a new event (EV-LIVE1-2) and invites again; the first event is untouched.
     const again = await post(await workbook("EV-LIVE1", GUESTS));
-    expect(again.status).toBe(409);
-    expect(sendMail).toHaveBeenCalledTimes(2);
+    expect(again.status).toBe(201);
+    expect((await again.json()).data).toMatchObject({
+      event_id: "EV-LIVE1-2",
+      renamed_from: "EV-LIVE1",
+      invited: 2,
+    });
+    expect(sendMail).toHaveBeenCalledTimes(4);
+    const third = await post(await workbook("EV-LIVE1", GUESTS));
+    expect((await third.json()).data.event_id).toBe("EV-LIVE1-3");
   });
   it("refuses a workbook with placeholder addresses before anything is sent", async () => {
     live();

@@ -13,7 +13,7 @@ import { formDataFromBytes, readBoundedBody } from "@/lib/security/request-limit
 export async function handleLiveUpload(
   request: NextRequest,
   requestId: string,
-  opts: { maxGuests?: number } = {},
+  opts: { maxGuests?: number; reuseIds?: boolean } = {},
 ): Promise<Response> {
   // The multipart boundary is case-sensitive: parse with the header exactly as sent, and lowercase only a copy for the media-type check.
   const type = request.headers.get("content-type") ?? "";
@@ -73,13 +73,28 @@ export async function handleLiveUpload(
       422,
     );
   try {
-    const res = await activateLiveEvent(buildLiveDeps(), {
+    const deps = buildLiveDeps();
+    // Open mode: a file that reuses an event id (the same demo file uploaded again) starts a NEW event named DEMO-01-2, DEMO-01-3 and so on, instead of
+    // being refused. The earlier event keeps running untouched; replies are routed by the id in each subject line, so the two never mix.
+    let renamedFrom: string | undefined;
+    if (opts.reuseIds && (await deps.events.get(config.eventId))) {
+      const base = config.eventId.slice(0, 34);
+      for (let n = 2; n <= 99; n += 1) {
+        const candidate = `${base}-${n}`;
+        if (!(await deps.events.get(candidate))) {
+          renamedFrom = config.eventId;
+          config.eventId = candidate;
+          break;
+        }
+      }
+    }
+    const res = await activateLiveEvent(deps, {
       config,
       guests,
       source: `Live workbook: ${file.name.slice(0, 100)}`,
     });
     return res.ok
-      ? json(ok(res.data), res.status)
+      ? json(ok(renamedFrom ? { ...res.data, renamed_from: renamedFrom } : res.data), res.status)
       : json(
           fail(res.code, res.message, requestId, res.details ?? { guests_contacted: 0 }),
           res.status,
