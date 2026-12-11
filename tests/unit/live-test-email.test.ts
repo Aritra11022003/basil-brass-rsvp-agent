@@ -157,3 +157,46 @@ describe("the application's allowlist keeps every other address out", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("gates with EMAIL_PROVIDER=gmail", () => {
+  const GMAIL = {
+    EMAIL_PROVIDER: "gmail",
+    GMAIL_USER: "desk@owner.basilbrass-fixture.dev",
+    GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop",
+    EMAIL_ALLOWLIST: "tester@owner.basilbrass-fixture.dev",
+  };
+  it("passes with a mailbox address, a 16-letter App Password and one recipient, and needs no Resend key", () => {
+    const g = evaluateGates(GMAIL);
+    expect(g).toMatchObject({
+      ok: true,
+      provider: "gmail",
+      from: "desk@owner.basilbrass-fixture.dev",
+    });
+    expect(JSON.stringify(g)).not.toContain("abcd");
+  });
+  it("fails on a missing or malformed App Password, a missing address, or a second recipient", () => {
+    expect(evaluateGates({ ...GMAIL, GMAIL_APP_PASSWORD: "" }).problems.join()).toContain(
+      "GMAIL_APP_PASSWORD",
+    );
+    expect(evaluateGates({ ...GMAIL, GMAIL_APP_PASSWORD: "short" }).ok).toBe(false);
+    expect(evaluateGates({ ...GMAIL, GMAIL_USER: "" }).problems.join()).toContain("GMAIL_USER");
+    expect(evaluateGates({ ...GMAIL, EMAIL_ALLOWLIST: "a@owner.dev,b@owner.dev" }).ok).toBe(false);
+  });
+  it("still sends nothing without --send and the exact confirmation, and the dry run prints no secret", () => {
+    const g = evaluateGates(GMAIL);
+    expect(sendDecision([], GMAIL, g).send).toBe(false);
+    expect(sendDecision(["--send"], GMAIL, g).send).toBe(false);
+    expect(
+      sendDecision(["--send"], { ...GMAIL, LIVE_TEST_CONFIRM: confirmationToken(g.recipient) }, g)
+        .send,
+    ).toBe(true);
+    const run = spawnSync(process.execPath, ["scripts/email/live-test-email.mjs"], {
+      cwd: root,
+      env: { PATH: process.env.PATH ?? "", ...GMAIL } as unknown as NodeJS.ProcessEnv,
+      encoding: "utf8",
+    });
+    expect(run.stdout).toContain("NOTHING WAS SENT");
+    expect(run.stdout + run.stderr).not.toContain("abcd");
+    expect(run.stdout).toContain("recipient : t***@owner");
+  });
+});

@@ -49,12 +49,22 @@ export const TEST_EVENT_ID = "EV-TEST";
 export function evaluateGates(env) {
   const problems = [];
   const notes = [];
-  if (!/^re_[A-Za-z0-9_-]{8,}$/.test((env.RESEND_API_KEY ?? "").trim()))
-    problems.push("RESEND_API_KEY is missing or is not shaped like a Resend key (re_...)");
-  const fromRaw = (env.RESEND_FROM_EMAIL ?? env.EMAIL_FROM ?? "").trim();
+  const gmail = (env.EMAIL_PROVIDER ?? "").trim().toLowerCase() === "gmail";
+  let fromRaw;
+  if (gmail) {
+    if (!/^[a-z]{16}$/i.test((env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "")))
+      problems.push("GMAIL_APP_PASSWORD is missing or is not a 16-letter Google App Password");
+    fromRaw = (env.GMAIL_USER ?? "").trim();
+  } else {
+    if (!/^re_[A-Za-z0-9_-]{8,}$/.test((env.RESEND_API_KEY ?? "").trim()))
+      problems.push("RESEND_API_KEY is missing or is not shaped like a Resend key (re_...)");
+    fromRaw = (env.RESEND_FROM_EMAIL ?? env.EMAIL_FROM ?? "").trim();
+  }
   const fromAddr = bareAddress(fromRaw);
   if (!fromAddr || isReserved(fromAddr))
-    problems.push("RESEND_FROM_EMAIL is missing, invalid, or a placeholder address");
+    problems.push(
+      `${gmail ? "GMAIL_USER" : "RESEND_FROM_EMAIL"} is missing, invalid, or a placeholder address`,
+    );
   const list = (env.EMAIL_ALLOWLIST ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -88,6 +98,7 @@ export function evaluateGates(env) {
     ok: problems.length === 0,
     recipient,
     from: fromRaw || null,
+    provider: gmail ? "gmail" : "resend",
     fromDomain: fromAddr ? fromAddr.slice(fromAddr.lastIndexOf("@") + 1) : null,
     replyTo,
     problems,

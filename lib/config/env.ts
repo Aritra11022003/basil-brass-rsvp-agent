@@ -40,6 +40,18 @@ const envSchema = z
     REPLY_TO_EMAIL: optionalString,
     /** Scheduler-only secret for POST /api/v1/integrations/tick (at least 24 characters). It authenticates nothing else, and no other secret authenticates the tick. */
     TICK_ONLY_SECRET: optionalString,
+    /** `gmail` sends through a Gmail mailbox (SMTP, App Password) instead of Resend. */
+    EMAIL_PROVIDER: optionalString,
+    /** `gmail` makes the scheduler beat also read guests' replies from the Gmail mailbox (IMAP). */
+    EMAIL_INBOUND: optionalString,
+    /** The Gmail address used for sending and reading. */
+    GMAIL_USER: optionalString,
+    /** A 16-letter Google App Password for GMAIL_USER (needs 2-Step Verification). Never the account password. */
+    GMAIL_APP_PASSWORD: optionalString,
+    /** How many days back the inbox reader looks for unread replies (1 to 30, default 7). */
+    GMAIL_POLL_DAYS: optionalString,
+    /** `true` reads `Auto-Submitted: auto-generated` as a normal reply (for a scripted sender). Auto-responders stay ignored. */
+    INBOUND_ACCEPT_AUTO_GENERATED: optionalString,
     /** How long one scheduler beat may keep starting sends, in milliseconds (1000 to 50000, default 8000). */
     TICK_BUDGET_MS: optionalString,
 

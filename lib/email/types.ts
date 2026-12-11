@@ -22,7 +22,7 @@ export type SendResult =
   | { ok: false; retryable: boolean; code: string; message: string };
 
 export interface EmailProvider {
-  readonly name: "simulated" | "resend";
+  readonly name: "simulated" | "resend" | "gmail";
   /** True only when a send can reach a real mailbox. */
   readonly live: boolean;
   send(request: EmailRequest): Promise<SendResult>;

@@ -26,6 +26,10 @@ export interface ReadinessEnv {
   LIVE_ADMIN_SECRET?: string;
   LIVE_VIEW_SECRET?: string;
   TICK_ONLY_SECRET?: string;
+  EMAIL_PROVIDER?: string;
+  EMAIL_INBOUND?: string;
+  GMAIL_USER?: string;
+  GMAIL_APP_PASSWORD?: string;
 }
 
 const secretOk = (v: string | undefined) => !!v && v.length >= 24;
@@ -47,32 +51,67 @@ export function configChecks(env: ReadinessEnv, store: StoreStatus): Check[] {
   const add = (id: string, area: Check["area"], status: CheckStatus, detail: string) =>
     c.push({ id, area, status, detail });
 
-  const key = env.RESEND_API_KEY?.trim() ?? "";
-  add(
-    "resend.api_key",
-    "resend",
-    !key ? "fail" : /^re_[A-Za-z0-9_\-]{8,}$/.test(key) ? "pass" : "fail",
-    !key
-      ? "RESEND_API_KEY is not set"
-      : /^re_[A-Za-z0-9_\-]{8,}$/.test(key)
-        ? "set, and shaped like a Resend key (the value is never shown)"
-        : "set, but it does not look like a Resend key (it should start with re_)",
-  );
+  const gmail = env.EMAIL_PROVIDER?.trim().toLowerCase() === "gmail";
+  if (gmail) {
+    const user = (env.GMAIL_USER ?? "").trim();
+    const userAddr = user ? bareAddress(user) : null;
+    add(
+      "gmail.user",
+      "resend",
+      !user ? "fail" : !userAddr || isReservedAddress(userAddr) ? "fail" : "pass",
+      !user
+        ? "GMAIL_USER is not set"
+        : !userAddr || isReservedAddress(userAddr)
+          ? "GMAIL_USER is not a valid, real address"
+          : `mail is sent from, and replies are read in, ${userAddr.slice(userAddr.lastIndexOf("@"))} (the address is never shown)`,
+    );
+    const pass = (env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
+    add(
+      "gmail.app_password",
+      "resend",
+      /^[a-z]{16}$/i.test(pass) ? "pass" : "fail",
+      !pass
+        ? "GMAIL_APP_PASSWORD is not set"
+        : /^[a-z]{16}$/i.test(pass)
+          ? "set, and shaped like a Google App Password (the value is never shown)"
+          : "set, but a Google App Password is 16 letters (create one under Google Account > Security > App passwords)",
+    );
+    add(
+      "gmail.inbound",
+      "delivery",
+      env.EMAIL_INBOUND?.trim().toLowerCase() === "gmail" ? "pass" : "warn",
+      env.EMAIL_INBOUND?.trim().toLowerCase() === "gmail"
+        ? "each scheduler beat reads unread replies from the mailbox (IMAP must be enabled in Gmail settings)"
+        : "EMAIL_INBOUND is not 'gmail': replies are not read from the mailbox (the automation must post them to inbound-rsvp)",
+    );
+  } else {
+    const key = env.RESEND_API_KEY?.trim() ?? "";
+    add(
+      "resend.api_key",
+      "resend",
+      !key ? "fail" : /^re_[A-Za-z0-9_\-]{8,}$/.test(key) ? "pass" : "fail",
+      !key
+        ? "RESEND_API_KEY is not set"
+        : /^re_[A-Za-z0-9_\-]{8,}$/.test(key)
+          ? "set, and shaped like a Resend key (the value is never shown)"
+          : "set, but it does not look like a Resend key (it should start with re_)",
+    );
 
-  const from = (env.RESEND_FROM_EMAIL ?? env.EMAIL_FROM ?? "").trim();
-  const addr = from ? bareAddress(from) : null;
-  add(
-    "resend.sender",
-    "resend",
-    !from ? "fail" : !addr ? "fail" : isReservedAddress(addr) ? "fail" : "pass",
-    !from
-      ? "RESEND_FROM_EMAIL is not set"
-      : !addr
-        ? "RESEND_FROM_EMAIL is not a valid address"
-        : isReservedAddress(addr)
-          ? "the sender is a placeholder or reserved address"
-          : `sender domain ${addr.slice(addr.lastIndexOf("@") + 1)}`,
-  );
+    const from = (env.RESEND_FROM_EMAIL ?? env.EMAIL_FROM ?? "").trim();
+    const addr = from ? bareAddress(from) : null;
+    add(
+      "resend.sender",
+      "resend",
+      !from ? "fail" : !addr ? "fail" : isReservedAddress(addr) ? "fail" : "pass",
+      !from
+        ? "RESEND_FROM_EMAIL is not set"
+        : !addr
+          ? "RESEND_FROM_EMAIL is not a valid address"
+          : isReservedAddress(addr)
+            ? "the sender is a placeholder or reserved address"
+            : `sender domain ${addr.slice(addr.lastIndexOf("@") + 1)}`,
+    );
+  }
 
   const allow = (env.EMAIL_ALLOWLIST ?? "")
     .split(",")
@@ -110,10 +149,12 @@ export function configChecks(env: ReadinessEnv, store: StoreStatus): Check[] {
   add(
     "delivery.bounce_complaint",
     "delivery",
-    whOk ? "pass" : "fail",
+    whOk ? "pass" : gmail ? "warn" : "fail",
     whOk
       ? "RESEND_WEBHOOK_SECRET is set: bounces, complaints and provider suppressions are applied at /api/v1/integrations/resend-webhook (confirm the endpoint and its events are registered in the Resend dashboard)"
-      : "RESEND_WEBHOOK_SECRET is missing or malformed (it should start with whsec_): bounces and complaints would not suppress anything, so live sending must stay off",
+      : gmail
+        ? "no Resend webhook (not needed for Gmail): bounce notices arrive as mail in the mailbox and are ignored by the reply filter, so a bad address is not automatically suppressed"
+        : "RESEND_WEBHOOK_SECRET is missing or malformed (it should start with whsec_): bounces and complaints would not suppress anything, so live sending must stay off",
   );
   const reply = (env.REPLY_TO_EMAIL ?? "").trim();
   const replyAddr = reply ? bareAddress(reply) : null;

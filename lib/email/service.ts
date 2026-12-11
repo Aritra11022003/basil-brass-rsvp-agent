@@ -4,6 +4,7 @@
 import { AllowlistProvider, SimulatedEmailProvider, SIMULATED_FROM } from "./providers";
 import { ReservedRecipientGuard, bareAddress, isReservedAddress } from "./recipients";
 import { ResendSdkProvider, type ResendLike } from "./resend-sdk";
+import { GmailSmtpProvider, type GmailTransportLike } from "./gmail-smtp";
 import type { EmailProvider } from "./types";
 
 export interface EmailServiceEnv {
@@ -14,6 +15,12 @@ export interface EmailServiceEnv {
   EMAIL_FROM?: string;
   /** Comma-separated recipients allowed to receive real email, or `*` to allow every non-placeholder recipient. Required for live sending. */
   EMAIL_ALLOWLIST?: string;
+  /** `gmail` sends through a Gmail mailbox over SMTP; anything else (or unset) uses Resend. */
+  EMAIL_PROVIDER?: string;
+  /** The Gmail address that sends (and, for the inbox reader, receives). */
+  GMAIL_USER?: string;
+  /** A 16-character Google App Password. Never the account password. */
+  GMAIL_APP_PASSWORD?: string;
 }
 
 export interface EmailService {
@@ -27,10 +34,12 @@ export interface EmailService {
 }
 
 export type ResendClientFactory = (apiKey: string) => ResendLike;
+export type GmailTransportFactory = (user: string, appPassword: string) => GmailTransportLike;
 
 export function createEmailService(
   env: EmailServiceEnv,
   makeClient: ResendClientFactory,
+  makeGmailTransport?: GmailTransportFactory,
 ): EmailService {
   const simulated = (reasons: string[], degraded: boolean): EmailService => ({
     provider: new SimulatedEmailProvider(),
@@ -42,6 +51,34 @@ export function createEmailService(
   if (env.EMAIL_SEND_MODE !== "live") return simulated([], false);
 
   const reasons: string[] = [];
+  const allowList = (env.EMAIL_ALLOWLIST ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (env.EMAIL_PROVIDER?.trim().toLowerCase() === "gmail") {
+    const user = (env.GMAIL_USER ?? "").trim();
+    const addr = user ? bareAddress(user) : null;
+    if (!user) reasons.push("GMAIL_USER is missing");
+    else if (!addr) reasons.push("GMAIL_USER is not a valid address");
+    else if (isReservedAddress(addr))
+      reasons.push("GMAIL_USER is a placeholder or reserved address");
+    const pass = (env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
+    if (!pass) reasons.push("GMAIL_APP_PASSWORD is missing");
+    else if (!/^[a-z]{16}$/i.test(pass))
+      reasons.push(
+        "GMAIL_APP_PASSWORD should be a 16-letter Google App Password (spaces are ignored)",
+      );
+    if (allowList.length === 0)
+      reasons.push("EMAIL_ALLOWLIST is empty (use a list of addresses, or * for all recipients)");
+    if (!makeGmailTransport) reasons.push("no Gmail transport is available");
+    if (reasons.length > 0 || !addr || !makeGmailTransport) return simulated(reasons, true);
+    let gmail: EmailProvider = new GmailSmtpProvider(makeGmailTransport(addr, pass), addr);
+    gmail = new ReservedRecipientGuard(gmail);
+    if (!allowList.includes("*")) gmail = new AllowlistProvider(gmail, allowList);
+    return { provider: gmail, from: addr, mode: "live", degraded: false, reasons: [] };
+  }
+
   const key = env.RESEND_API_KEY?.trim() ?? "";
   if (!key) reasons.push("RESEND_API_KEY is missing");
   else if (!/^re_[A-Za-z0-9_\-]{8,}$/.test(key))
