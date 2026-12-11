@@ -1,11 +1,12 @@
 // Delivery through a Gmail (or Google Workspace) mailbox over SMTP, authenticated with an App Password. It needs no sending domain: the message
 // leaves as the mailbox's own address, so it works for any recipient the allowlist permits. The transport is injected, so tests use a mock and nothing
-// here reads the environment. Plain text only.
+// here reads the environment. Each message is sent as plain text plus a branded HTML alternative.
 //
 // SMTP has no server-side idempotency key. Two protections stand in for it: the outbox claims each message before sending (one send per claim),
 // and every message gets a Message-ID derived from the idempotency key, so a duplicate that does slip through (a crash between "accepted" and
 // "recorded") is recognisable as the same message by the recipient's mail client and by us.
 
+import { renderEmailHtml } from "./html";
 import { createHash } from "node:crypto";
 import type { EmailProvider, EmailRequest, SendResult } from "./types";
 
@@ -16,6 +17,7 @@ export interface GmailTransportLike {
     to: string;
     subject: string;
     text: string;
+    html?: string;
     replyTo?: string;
     messageId: string;
     headers?: Record<string, string>;
@@ -64,6 +66,7 @@ export class GmailSmtpProvider implements EmailProvider {
         to: request.to,
         subject: request.subject,
         text: request.body,
+        html: renderEmailHtml(request),
         messageId,
         ...(request.replyTo ? { replyTo: request.replyTo } : {}),
         ...(request.headers ? { headers: request.headers } : {}),

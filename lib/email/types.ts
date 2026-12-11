@@ -6,7 +6,7 @@ export interface EmailRequest {
   to: string;
   from: string;
   subject: string;
-  /** Plain text. No HTML is generated, so there is nothing to inject into. */
+  /** Plain text, the source of truth. The Gmail provider also derives an escaped, branded HTML twin from it (lib/email/html.ts). */
   body: string;
   /** Stable per message. Sent to the provider so a retry or a crash cannot produce a second email. */
   idempotencyKey: string;
