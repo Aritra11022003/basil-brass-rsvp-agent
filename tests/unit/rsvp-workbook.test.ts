@@ -182,3 +182,35 @@ describe.skipIf(!officialDir)("official template workbooks (optional, local file
     expect(r.events.length).toBeGreaterThan(1);
   });
 });
+
+describe("sheet names are not a guardrail", () => {
+  async function book(guestsName: string, eventName: string) {
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    const g = wb.addWorksheet(guestsName);
+    g.addRow(["guest_id", "name", "email", "vip"]);
+    g.addRow(["G1", "Asha", "asha@guests.basilbrass-fixture.dev", "No"]);
+    const e = wb.addWorksheet(eventName);
+    e.addRow([
+      "event_id",
+      "event_name",
+      "venue_capacity",
+      "host_email",
+      "reminder_gap_minutes",
+      "rsvp_window_minutes",
+    ]);
+    e.addRow(["EV-S", "Sheet Dinner", 5, "host@guests.basilbrass-fixture.dev", 30, 120]);
+    return new Uint8Array(await wb.xlsx.writeBuffer());
+  }
+  it.each([
+    ["guests", "events"],
+    ["Guest List", "Event Details"],
+    ["GUESTS", "EVENT"],
+    ["Sheet1", "Sheet2"],
+  ])("accepts tabs named %s and %s", async (g, e) => {
+    const r = await parseWorkbookBuffer(await book(g, e));
+    expect(r.ok).toBe(true);
+    expect(r.event?.eventId).toBe("EV-S");
+    expect(r.guests).toHaveLength(1);
+  });
+});

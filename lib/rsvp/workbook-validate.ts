@@ -358,14 +358,16 @@ export function validateWorkbookTables(tables: WorkbookTables): WorkbookParseRes
       severity: "error",
       sheet: "Workbook",
       code: "missing_sheet",
-      message: 'The workbook has no sheet named "Guests". Sheets must be named Guests and Event.',
+      message:
+        'The workbook has no sheet named "Guests". Name the tabs Guests and Event, or give them the standard column headers.',
     });
   if (!tables.event)
     issues.add({
       severity: "error",
       sheet: "Workbook",
       code: "missing_sheet",
-      message: 'The workbook has no sheet named "Event". Sheets must be named Guests and Event.',
+      message:
+        'The workbook has no sheet named "Event". Name the tabs Guests and Event, or give them the standard column headers.',
     });
   const guests = tables.guests ? validateGuests(tables.guests, issues) : [];
   const events = tables.event ? validateEvents(tables.event, issues) : [];

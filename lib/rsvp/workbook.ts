@@ -53,9 +53,42 @@ function readTable(sheet: ExcelJS.Worksheet): RawTable {
   return { headers: headers ?? [], rows };
 }
 
+/** "Guests", "guests", "Guest List", "GUEST_LIST" and "events" all normalise to a comparable key. */
+function sheetKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/(list|sheet|tab)$/, "")
+    .replace(/s$/, "");
+}
+
+function headerNames(ws: ExcelJS.Worksheet): Set<string> {
+  const out = new Set<string>();
+  ws.getRow(1).eachCell((cell) =>
+    out.add(
+      String(cellToPlain(cell.value) ?? "")
+        .trim()
+        .toLowerCase(),
+    ),
+  );
+  return out;
+}
+
+/**
+ * Finds a sheet by name, ignoring case, plurals and spacing ("guests", "Events", "Guest List"). When no name matches, the sheet is recognised by its
+ * columns instead, so a file with differently named tabs still works: the guest sheet has `email` and `name` columns, the event sheet has `event_id`.
+ */
 function findSheet(workbook: ExcelJS.Workbook, name: string): ExcelJS.Worksheet | null {
-  const wanted = name.trim().toLowerCase();
-  return workbook.worksheets.find((s) => s.name.trim().toLowerCase() === wanted) ?? null;
+  const wanted = sheetKey(name);
+  const byName = workbook.worksheets.find((s) => sheetKey(s.name) === wanted);
+  if (byName) return byName;
+  const wantsEvent = wanted === "event";
+  return (
+    workbook.worksheets.find((s) => {
+      const h = headerNames(s);
+      return wantsEvent ? h.has("event_id") : h.has("email") && h.has("name") && !h.has("event_id");
+    }) ?? null
+  );
 }
 
 /** Parses and validates a workbook. Never throws: every failure is returned as an understandable issue. */
