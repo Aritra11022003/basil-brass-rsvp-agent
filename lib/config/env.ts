@@ -48,6 +48,8 @@ const envSchema = z
     GMAIL_USER: optionalString,
     /** A 16-letter Google App Password for GMAIL_USER (needs 2-Step Verification). Never the account password. */
     GMAIL_APP_PASSWORD: optionalString,
+    PUBLIC_BASE_URL: optionalString,
+    VERCEL_PROJECT_PRODUCTION_URL: optionalString,
     /** How many days back the inbox reader looks for unread replies (1 to 30, default 7). */
     GMAIL_POLL_DAYS: optionalString,
     /** `true` reads `Auto-Submitted: auto-generated` as a normal reply (for a scripted sender). Auto-responders stay ignored. */

@@ -106,6 +106,9 @@ export function buildLiveDeps(env: NodeJS.ProcessEnv = process.env): LiveDeps {
         EMAIL_PROVIDER: env.EMAIL_PROVIDER,
         GMAIL_USER: env.GMAIL_USER,
         GMAIL_APP_PASSWORD: env.GMAIL_APP_PASSWORD,
+        INBOUND_RSVP_SECRET: env.INBOUND_RSVP_SECRET,
+        PUBLIC_BASE_URL: env.PUBLIC_BASE_URL,
+        VERCEL_PROJECT_PRODUCTION_URL: env.VERCEL_PROJECT_PRODUCTION_URL,
       },
       (key) => new Resend(key),
       (user, pass) =>

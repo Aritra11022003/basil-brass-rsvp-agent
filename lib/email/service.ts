@@ -5,7 +5,8 @@ import { AllowlistProvider, SimulatedEmailProvider, SIMULATED_FROM } from "./pro
 import { ReservedRecipientGuard, bareAddress, isReservedAddress } from "./recipients";
 import { ResendSdkProvider, type ResendLike } from "./resend-sdk";
 import { GmailSmtpProvider, type GmailTransportLike } from "./gmail-smtp";
-import type { EmailProvider } from "./types";
+import type { EmailProvider, EmailRequest } from "./types";
+import { rsvpBaseUrl, signRsvpToken } from "../integrations/rsvp-link";
 
 export interface EmailServiceEnv {
   EMAIL_SEND_MODE?: string;
@@ -21,6 +22,10 @@ export interface EmailServiceEnv {
   GMAIL_USER?: string;
   /** A 16-character Google App Password. Never the account password. */
   GMAIL_APP_PASSWORD?: string;
+  /** Signs the one-tap RSVP links in invitations (the same secret as the inbound webhook). Without it the buttons fall back to mail replies. */
+  INBOUND_RSVP_SECRET?: string;
+  PUBLIC_BASE_URL?: string;
+  VERCEL_PROJECT_PRODUCTION_URL?: string;
 }
 
 export interface EmailService {
@@ -73,7 +78,30 @@ export function createEmailService(
       reasons.push("EMAIL_ALLOWLIST is empty (use a list of addresses, or * for all recipients)");
     if (!makeGmailTransport) reasons.push("no Gmail transport is available");
     if (reasons.length > 0 || !addr || !makeGmailTransport) return simulated(reasons, true);
-    let gmail: EmailProvider = new GmailSmtpProvider(makeGmailTransport(addr, pass), addr);
+    const base = rsvpBaseUrl(env);
+    const secret = env.INBOUND_RSVP_SECRET?.trim();
+    const rsvpLinks =
+      base && secret && secret.length >= 24
+        ? (r: EmailRequest) => {
+            const eventId = /^\[([A-Za-z0-9_-]{1,40})\]/.exec(r.subject)?.[1];
+            if (!eventId || (r.kind !== "invitation" && r.kind !== "reminder")) return null;
+            const token = signRsvpToken(
+              {
+                eventId,
+                address: bareAddress(r.to) ?? r.to,
+                expiresAt: Date.now() + 30 * 86_400_000,
+              },
+              secret,
+            );
+            return { yes: `${base}/rsvp/${token}?a=yes`, no: `${base}/rsvp/${token}?a=no` };
+          }
+        : undefined;
+    let gmail: EmailProvider = new GmailSmtpProvider(
+      makeGmailTransport(addr, pass),
+      addr,
+      15000,
+      rsvpLinks,
+    );
     gmail = new ReservedRecipientGuard(gmail);
     if (!allowList.includes("*")) gmail = new AllowlistProvider(gmail, allowList);
     return { provider: gmail, from: addr, mode: "live", degraded: false, reasons: [] };

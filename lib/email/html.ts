@@ -69,7 +69,10 @@ function button(href: string, label: string, primary: boolean): string {
 }
 
 /** Returns the full HTML document for a request. */
-export function renderEmailHtml(request: EmailRequest): string {
+export function renderEmailHtml(
+  request: EmailRequest,
+  links?: { yes: string; no: string } | null,
+): string {
   const subject = request.subject;
   const reference = /^\[([A-Za-z0-9_-]{1,40})\]/.exec(subject)?.[1] ?? "";
   const title = subject.replace(/^\[[^\]]*\]\s*/, "");
@@ -80,8 +83,8 @@ export function renderEmailHtml(request: EmailRequest): string {
 
   const buttons = asksToRespond
     ? `<p style="margin:22px 0 6px;font:700 17px ${SANS};color:${INK};">Will you be joining us?</p>
-       <div>${button(mailto(replyAddress, replySubject, "Yes, I'll be there."), "Yes, I’ll be there", true)}${button(mailto(replyAddress, replySubject, "Sorry, I can't make it."), "Sorry, I can’t make it", false)}</div>
-       <p style="margin:6px 0 0;font:14px/1.6 ${SANS};color:${MUTED};">Tap an answer and your mail app opens a reply for you to send. Or simply reply to this email in your own words.</p>`
+       <div>${button(links?.yes ?? mailto(replyAddress, replySubject, "Yes, I'll be there."), "Yes, I’ll be there", true)}${button(links?.no ?? mailto(replyAddress, replySubject, "Sorry, I can't make it."), "Sorry, I can’t make it", false)}</div>
+       <p style="margin:6px 0 0;font:14px/1.6 ${SANS};color:${MUTED};">${links ? "Tap an answer and we will ask the rest on one short page." : "Tap an answer and your mail app opens a reply for you to send."} Or simply reply to this email in your own words.</p>`
     : "";
 
   const dietary =
@@ -90,7 +93,8 @@ export function renderEmailHtml(request: EmailRequest): string {
            <p style="margin:0 0 10px;font:700 12px ${SANS};letter-spacing:.12em;color:${BLUE};">COMING? ALSO TELL US</p>
            <p style="margin:0 0 10px;font:15px/1.6 ${SANS};color:${INK};"><b>Is anyone coming with you?</b> If so, how many? We already have you down, so count only the extra guests.</p>
            <p style="margin:0 0 10px;font:15px/1.6 ${SANS};color:${INK};"><b>Any dietary requirements</b> for anyone in your party?</p>
-           <p style="margin:0;line-height:2.3;">${DIETARY.map((d) => `<span style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};">${d}</span>`).join("")}</p>
+           <p style="margin:0;line-height:2.3;">${DIETARY.map((d) => (links ? `<a href="${escapeHtml(links.yes)}" style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};text-decoration:none;">${d}</a>` : `<span style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};">${d}</span>`)).join("")}</p>
+           ${links ? `<p style="margin:12px 0 0;"><a href="${escapeHtml(links.yes)}" style="font:700 15px ${SANS};color:${BLUE};text-decoration:none;">Choose these on your RSVP page &rarr;</a></p>` : ""}
          </td></tr></table>`
       : "";
 

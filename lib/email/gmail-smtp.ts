@@ -52,6 +52,8 @@ export class GmailSmtpProvider implements EmailProvider {
     private readonly transport: GmailTransportLike,
     private readonly senderAddress: string,
     private readonly timeoutMs = 15000,
+    /** Builds the signed one-tap RSVP links for a request (invitations and reminders), or null when links are not configured. */
+    private readonly rsvpLinks?: (request: EmailRequest) => { yes: string; no: string } | null,
   ) {}
 
   async send(request: EmailRequest): Promise<SendResult> {
@@ -66,7 +68,7 @@ export class GmailSmtpProvider implements EmailProvider {
         to: request.to,
         subject: request.subject,
         text: request.body,
-        html: renderEmailHtml(request),
+        html: renderEmailHtml(request, this.rsvpLinks?.(request) ?? null),
         messageId,
         ...(request.replyTo ? { replyTo: request.replyTo } : {}),
         ...(request.headers ? { headers: request.headers } : {}),
