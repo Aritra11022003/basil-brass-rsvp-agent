@@ -93,7 +93,7 @@ export function renderEmailHtml(
            <p style="margin:0 0 10px;font:700 12px ${SANS};letter-spacing:.12em;color:${BLUE};">COMING? ALSO TELL US</p>
            <p style="margin:0 0 10px;font:15px/1.6 ${SANS};color:${INK};"><b>Is anyone coming with you?</b> If so, how many? We already have you down, so count only the extra guests.</p>
            <p style="margin:0 0 10px;font:15px/1.6 ${SANS};color:${INK};"><b>Any dietary requirements</b> for anyone in your party?</p>
-           <p style="margin:0;line-height:2.3;">${DIETARY.map((d) => (links ? `<a href="${escapeHtml(links.yes)}" style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};text-decoration:none;">${d}</a>` : `<span style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};">${d}</span>`)).join("")}</p>
+           <p style="margin:0;line-height:2.3;">${DIETARY.map((d) => `<span style="display:inline-block;margin:0 6px 0 0;padding:4px 14px;border:1px solid #c9d5ef;border-radius:999px;background:#ffffff;font:15px ${SANS};color:${INK};">${d}</span>`).join("")}</p>
            ${links ? `<p style="margin:12px 0 0;"><a href="${escapeHtml(links.yes)}" style="font:700 15px ${SANS};color:${BLUE};text-decoration:none;">Choose these on your RSVP page &rarr;</a></p>` : ""}
          </td></tr></table>`
       : "";

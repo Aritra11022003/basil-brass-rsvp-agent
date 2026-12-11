@@ -63,15 +63,26 @@ export class GmailSmtpProvider implements EmailProvider {
         timer = setTimeout(() => resolve("timeout"), this.timeoutMs);
       });
       const messageId = stableMessageId(request.idempotencyKey, this.senderAddress);
+      const links = this.rsvpLinks?.(request) ?? null;
+      // Deliverability: a named sender, a text part that mirrors the HTML (including the RSVP link), and a List-Unsubscribe header, which Gmail reads as
+      // the sign of a legitimate sender. The unsubscribe is a plain reply: the guest-facing "stop" rule already handles it.
+      const bare = request.from.replace(/^.*<([^>]+)>.*$/, "$1").trim();
+      const unsubscribeTo = request.replyTo ?? bare;
+      const text = links
+        ? `${request.body}\n\nReply online (one short page): ${links.yes}\nOr just reply to this email in your own words.\n\nBasil & Brass Events, Pune. Reply "stop" and we will not write again.`
+        : `${request.body}\n\nBasil & Brass Events, Pune. Reply "stop" and we will not write again.`;
       const call = this.transport.sendMail({
-        from: request.from,
+        from: /</.test(request.from) ? request.from : `"Basil & Brass Events" <${request.from}>`,
         to: request.to,
         subject: request.subject,
-        text: request.body,
-        html: renderEmailHtml(request, this.rsvpLinks?.(request) ?? null),
+        text,
+        html: renderEmailHtml(request, links),
         messageId,
         ...(request.replyTo ? { replyTo: request.replyTo } : {}),
-        ...(request.headers ? { headers: request.headers } : {}),
+        headers: {
+          "List-Unsubscribe": `<mailto:${unsubscribeTo}?subject=${encodeURIComponent("stop")}>`,
+          ...(request.headers ?? {}),
+        },
       });
       const res = await Promise.race([call, timeout]);
       if (res === "timeout")

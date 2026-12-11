@@ -51,11 +51,16 @@ describe("GmailSmtpProvider", () => {
     const sent = sendMail.mock.calls[0][0];
     expect(sent).toMatchObject({
       to: "guest@example-guest.dev",
-      text: "Hello",
       replyTo: "replies@example-guest.dev",
     });
+    expect(sent.text).toContain("Hello");
+    expect(sent.text).toContain('Reply "stop"');
+    expect(sent.from).toMatch(/^"Basil & Brass Events" <.+@.+>$/);
+    expect(sent.headers?.["List-Unsubscribe"]).toBe(
+      "<mailto:replies@example-guest.dev?subject=stop>",
+    );
     expect(sent.messageId).toMatch(/^<bb-[0-9a-f]{32}@gmail\.com>$/);
-    expect(sent.headers).toEqual({ "Auto-Submitted": "auto-generated" });
+    expect(sent.headers).toMatchObject({ "Auto-Submitted": "auto-generated" });
     expect(stableMessageId("EV-01:1", USER)).toBe(stableMessageId("EV-01:1", USER));
     expect(stableMessageId("EV-01:2", USER)).not.toBe(stableMessageId("EV-01:1", USER));
   });
